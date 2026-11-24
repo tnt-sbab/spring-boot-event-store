@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>se.sbab.demo.es</groupId>
@@ -15,8 +15,8 @@
     <description>account-event-stream-processor</description>
     <properties>
         <java.version>21</java.version>
-        <kotlin.version>2.3.21</kotlin.version>
-        <spring-cloud.version>2025.1.4</spring-cloud.version>
+        <kotlin.version>2.4.21</kotlin.version>
+        <spring-cloud.version>2026.0.0</spring-cloud.version>
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
     <dependencyManagement>
@@ -61,7 +61,7 @@
         <dependency>
             <groupId>io.confluent</groupId>
             <artifactId>kafka-streams-avro-serde</artifactId>
-            <version>8.3.1</version>
+            <version>8.4.0</version>
         </dependency>
         <dependency>
             <groupId>org.jetbrains.kotlin</groupId>
