@@ -14,6 +14,7 @@ ${AnsiColor.BRIGHT_BLACK} Service:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_MAGENT
 ${AnsiColor.BRIGHT_BLACK} Profile:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_YELLOW}${AnsiStyle.BOLD}${spring.profiles.active:}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK} Port:${AnsiColor.DEFAULT}    ${AnsiColor.BRIGHT_GREEN}${AnsiStyle.BOLD}${server.port:8080}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK} GraphiQL:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8080}/${spring.application.name}/graphiql${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
+${AnsiColor.BRIGHT_BLACK} Voyager:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8080}/${spring.application.name}/voyager${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK} H2 Console:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8080}/${spring.application.name}${spring.h2.console.path:/h2-console}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK}   * JDBC URL:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_GREEN}${spring.datasource.url}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK}   * Username:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_GREEN}${spring.datasource.username}${AnsiColor.DEFAULT}

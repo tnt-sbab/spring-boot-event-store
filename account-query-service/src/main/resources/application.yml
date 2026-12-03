@@ -41,6 +41,9 @@ spring:
   graphql:
     graphiql:
       enabled: true
+    schema:
+      introspection:
+        enabled: true
 management:
   endpoints:
     web:
