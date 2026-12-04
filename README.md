@@ -276,11 +276,11 @@ Less compelling when your use case is simple CRUD with limited domain behavior.
 
 For local Kafka clusters, use Confluent `cp-all-in-one`:
 
-- <https://github.com/confluentinc/cp-all-in-one/blob/v8.3.1/cp-all-in-one/docker-compose.yml>
+- [cp-all-in-one docker-compose.yml (v8.4.1)](https://github.com/confluentinc/cp-all-in-one/blob/v8.4.1/cp-all-in-one/docker-compose.yml)
 
 To inspect topics visually, you can use Kafbat UI:
 
-- <https://github.com/kafbat/kafka-ui>
+- [Kafbat UI](https://github.com/kafbat/kafka-ui)
 
 ## Learn more
 
