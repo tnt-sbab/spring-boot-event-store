@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { useMoneyCommand } from '../api/commands';
 import { ErrorAlert } from './ui';
 
+const DEFAULT_AMOUNT = '100';
+
 interface Props {
     accountId: string;
 }
 
 export default function MoneyForm({ accountId }: Props) {
-    const [amount, setAmount] = useState('');
+    const [amount, setAmount] = useState(DEFAULT_AMOUNT);
     const deposit = useMoneyCommand(accountId, 'deposit');
     const withdraw = useMoneyCommand(accountId, 'withdraw');
 
@@ -20,7 +22,7 @@ export default function MoneyForm({ accountId }: Props) {
         event.preventDefault();
         deposit.reset();
         withdraw.reset();
-        command.mutate(value, { onSuccess: () => setAmount('') });
+        command.mutate(value, { onSuccess: () => setAmount(DEFAULT_AMOUNT) });
     };
 
     return (
@@ -29,8 +31,8 @@ export default function MoneyForm({ accountId }: Props) {
                 <input
                     className="input input-bordered w-40"
                     type="number"
-                    min="1"
-                    step="1"
+                    min="0"
+                    step="10"
                     placeholder="Amount"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
