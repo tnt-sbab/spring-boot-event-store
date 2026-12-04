@@ -4,14 +4,20 @@ import AccountPage from './pages/AccountPage';
 
 export default function App() {
     return (
-        <main>
-            <h1>
-                <Link to="/">Accounts</Link>
-            </h1>
-            <Routes>
-                <Route path="/" element={<AccountListPage />} />
-                <Route path="/accounts/:accountId" element={<AccountPage />} />
-            </Routes>
-        </main>
+        <div className="min-h-screen bg-base-200">
+            <header className="navbar bg-primary text-primary-content shadow-md">
+                <div className="mx-auto flex w-full max-w-4xl px-4">
+                    <Link to="/" className="text-xl font-bold tracking-tight">
+                        💰 Account Demo
+                    </Link>
+                </div>
+            </header>
+            <main className="mx-auto max-w-4xl space-y-6 p-4 py-8">
+                <Routes>
+                    <Route path="/" element={<AccountListPage />} />
+                    <Route path="/accounts/:accountId" element={<AccountPage />} />
+                </Routes>
+            </main>
+        </div>
     );
 }

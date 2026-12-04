@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMoneyCommand } from '../api/commands';
+import { ErrorAlert } from './ui';
 
 interface Props {
     accountId: string;
@@ -23,24 +24,29 @@ export default function MoneyForm({ accountId }: Props) {
     };
 
     return (
-        <form>
-            <input
-                type="number"
-                min="1"
-                step="1"
-                placeholder="Amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                disabled={busy}
-            />
-            <button type="submit" onClick={submit(deposit)} disabled={busy || !valid}>
-                Deposit
-            </button>
-            <button type="submit" onClick={submit(withdraw)} disabled={busy || !valid}>
-                Withdraw
-            </button>
-            {busy && <span> Waiting for the account to be updated…</span>}
-            {error && <p className="error">{error.message}</p>}
+        <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
+            <div className="flex flex-wrap gap-2">
+                <input
+                    className="input input-bordered w-40"
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Amount"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    disabled={busy}
+                />
+                <button className="btn btn-success" onClick={submit(deposit)} disabled={busy || !valid}>
+                    {deposit.isPending && <span className="loading loading-spinner loading-sm" />}
+                    Deposit
+                </button>
+                <button className="btn btn-warning" onClick={submit(withdraw)} disabled={busy || !valid}>
+                    {withdraw.isPending && <span className="loading loading-spinner loading-sm" />}
+                    Withdraw
+                </button>
+            </div>
+            {busy && <p className="text-sm text-base-content/60">Waiting for the account to be updated…</p>}
+            {error && <ErrorAlert message={error.message} />}
         </form>
     );
 }

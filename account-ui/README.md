@@ -73,6 +73,14 @@ The GraphQL schema does not expose transactions, so the transaction list is the 
 `account-bff` with `GET /account-bff/api/v1/account-events/{id}` (`src/api/events.ts`). It comes straight from the
 event store, so it is always up to date. `MoneyDepositedEvent` and `MoneyWithdrawnEvent` payloads carry the amount.
 
+## Styling
+
+Styling uses [Tailwind CSS](https://tailwindcss.com) v4 with the [daisyUI](https://daisyui.com) component plugin.
+Tailwind is wired in with `@tailwindcss/vite` (`vite.config.ts`) and configured in `src/styles.css`, which also enables
+daisyUI's `light` theme and a `dark` theme that follows the OS setting. There is no custom CSS: views use daisyUI classes
+such as `card`, `table`, `btn`, `stat`, `badge` and `join` directly. To change the look, change the theme in
+`src/styles.css` (see the [daisyUI themes](https://daisyui.com/docs/themes/)).
+
 ## Project layout
 
 ```
@@ -83,6 +91,7 @@ src/graphql/            GraphQL queries used by the UI
 src/generated/          Generated hooks (git-ignored)
 src/api/                Axios client, interceptor, GraphQL fetcher, command and event hooks
 src/pages/              Account list, account details, deposit/withdraw form, transactions
+src/styles.css          Tailwind + daisyUI setup
 ```
 
 ## Note on dependency versions

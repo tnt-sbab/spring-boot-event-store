@@ -2,32 +2,43 @@ import { Link, useParams } from 'react-router-dom';
 import { useAccountQuery } from '../generated/graphql';
 import MoneyForm from './MoneyForm';
 import Transactions from './Transactions';
+import { ErrorAlert, formatAmount, Loading } from './ui';
 
 export default function AccountPage() {
     const { accountId = '' } = useParams();
     const { data, isPending, error } = useAccountQuery({ accountId });
 
-    if (isPending) return <p>Loading…</p>;
-    if (error) return <p className="error">{error.message}</p>;
-    if (!data.account) return <p>Account not found</p>;
+    if (isPending) return <Loading />;
+    if (error) return <ErrorAlert message={error.message} />;
+    if (!data.account) return <ErrorAlert message="Account not found" />;
 
     return (
         <>
-            <p>
-                <Link to="/">← All accounts</Link>
-            </p>
-            <dl>
-                <dt>Account id</dt>
-                <dd>{data.account.accountId}</dd>
-                <dt>Balance</dt>
-                <dd>{data.account.balance}</dd>
-            </dl>
+            <Link to="/" className="link link-hover text-sm">
+                ← All accounts
+            </Link>
 
-            <h2>Deposit / withdraw</h2>
-            <MoneyForm accountId={accountId} />
+            <div className="stats w-full bg-base-100 shadow-md">
+                <div className="stat">
+                    <div className="stat-title">Balance</div>
+                    <div className="stat-value text-primary tabular-nums">{formatAmount(data.account.balance)}</div>
+                    <div className="stat-desc font-mono">{data.account.accountId}</div>
+                </div>
+            </div>
 
-            <h2>Transactions</h2>
-            <Transactions accountId={accountId} />
+            <div className="card bg-base-100 shadow-md">
+                <div className="card-body">
+                    <h2 className="card-title">Deposit / withdraw</h2>
+                    <MoneyForm accountId={accountId} />
+                </div>
+            </div>
+
+            <div className="card bg-base-100 shadow-md">
+                <div className="card-body">
+                    <h2 className="card-title">Transactions</h2>
+                    <Transactions accountId={accountId} />
+                </div>
+            </div>
         </>
     );
 }
