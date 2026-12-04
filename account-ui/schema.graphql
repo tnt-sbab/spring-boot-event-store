@@ -1,0 +1,29 @@
+# Copied manually from account-query-service/src/main/resources/graphql/*.graphqls
+# Keep in sync when the query service schema changes, then run `npm run codegen`.
+
+scalar DateTime
+
+type Account {
+    accountId: ID!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+    balance: Int!
+}
+
+type PageInfo {
+    totalPages: Int!
+    hasNext: Boolean!
+    hasPrevious: Boolean!
+    number: Int!
+}
+
+type SearchResult {
+    accounts: [Account!]!
+    page: PageInfo!
+}
+
+type Query {
+    account(accountId: ID): Account
+
+    accounts(page: Int!, size: Int!): SearchResult!
+}

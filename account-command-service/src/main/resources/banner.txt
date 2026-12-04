@@ -11,10 +11,10 @@ ${AnsiColor.BRIGHT_BLACK} Powered by${AnsiColor.DEFAULT} ${AnsiColor.GREEN}Sprin
 
 ${AnsiColor.BRIGHT_BLACK} Service:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_MAGENTA}${AnsiStyle.BOLD}${spring.application.name}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK} Profile:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_YELLOW}${AnsiStyle.BOLD}${spring.profiles.active:}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
-${AnsiColor.BRIGHT_BLACK} Port:${AnsiColor.DEFAULT}    ${AnsiColor.BRIGHT_GREEN}${AnsiStyle.BOLD}${server.port:8080}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
+${AnsiColor.BRIGHT_BLACK} Port:${AnsiColor.DEFAULT}    ${AnsiColor.BRIGHT_GREEN}${AnsiStyle.BOLD}${server.port:8085}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 
-${AnsiColor.BRIGHT_BLACK} Swagger UI:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8080}/${spring.application.name}${spring.springdoc.swagger-ui.path:/swagger-ui.html}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
-${AnsiColor.BRIGHT_BLACK} H2 Console:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8080}/${spring.application.name}${spring.h2.console.path:/h2-console}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
+${AnsiColor.BRIGHT_BLACK} Swagger UI:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8085}/${spring.application.name}${spring.springdoc.swagger-ui.path:/swagger-ui.html}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
+${AnsiColor.BRIGHT_BLACK} H2 Console:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_BLUE}${AnsiStyle.UNDERLINE}http://localhost:${server.port:8085}/${spring.application.name}${spring.h2.console.path:/h2-console}${AnsiStyle.NORMAL}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK}   * JDBC URL:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_GREEN}${spring.datasource.url}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK}   * Username:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_GREEN}${spring.datasource.username}${AnsiColor.DEFAULT}
 ${AnsiColor.BRIGHT_BLACK}   * Password:${AnsiColor.DEFAULT} ${AnsiColor.BRIGHT_GREEN}${spring.datasource.password}${AnsiColor.DEFAULT}

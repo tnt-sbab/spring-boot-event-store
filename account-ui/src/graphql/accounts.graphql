@@ -1,0 +1,14 @@
+query Accounts($page: Int!, $size: Int!) {
+    accounts(page: $page, size: $size) {
+        accounts {
+            accountId
+            balance
+        }
+        page {
+            number
+            totalPages
+            hasNext
+            hasPrevious
+        }
+    }
+}

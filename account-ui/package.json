@@ -1,0 +1,37 @@
+{
+  "name": "account-ui",
+  "version": "1.0.0",
+  "description": "Web UI for the account demo. Reads via GraphQL, writes via commands, all through account-bff.",
+  "scripts": {
+    "codegen": "graphql-codegen --config codegen.yml",
+    "predev": "npm run codegen",
+    "dev": "vite",
+    "prebuild": "npm run codegen",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "type": "module",
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "axios": "^1.21.1",
+    "graphql": "^16.15.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "^5.0.7",
+    "@graphql-codegen/typescript": "^4.1.6",
+    "@graphql-codegen/typescript-operations": "^4.6.1",
+    "@graphql-codegen/typescript-react-query": "^6.1.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
+  },
+  "private": true
+}

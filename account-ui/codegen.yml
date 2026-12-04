@@ -1,0 +1,19 @@
+overwrite: true
+schema: 'schema.graphql'
+documents: 'src/**/*.graphql'
+generates:
+    src/generated/graphql.ts:
+        config:
+            exposeQueryKeys: true
+            exposeFetcher: true
+            reactQueryVersion: 5
+            errorType: Error
+            fetcher:
+                func: '../api/graphqlFetcher#fetcher'
+                isReactHook: false
+            scalars:
+                DateTime: string
+        plugins:
+            - 'typescript'
+            - 'typescript-operations'
+            - 'typescript-react-query'

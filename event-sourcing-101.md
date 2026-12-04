@@ -301,7 +301,7 @@ java -jar account-command-service/target/account-command-service-1.0-SNAPSHOT.ja
 
 Then use Swagger:
 
-- `http://localhost:8080/account-command-service/swagger-ui.html`
+- `http://localhost:8085/account-command-service/swagger-ui.html`
 
 Basic scenario:
 

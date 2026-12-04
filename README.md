@@ -105,7 +105,7 @@ No local Kafka or Schema Registry setup is required for this path.
 
 ### 3) Try the API in Swagger
 
-- `http://localhost:8080/account-command-service/swagger-ui.html`
+- `http://localhost:8085/account-command-service/swagger-ui.html`
 
 Try this flow:
 
@@ -116,7 +116,7 @@ Try this flow:
 
 Optional H2 console:
 
-- `http://localhost:8080/account-command-service/h2-console`
+- `http://localhost:8085/account-command-service/h2-console`
 - Username: `sa`
 - Password: `password`
 
@@ -259,6 +259,7 @@ This separation keeps each concern clear while still enabling end-to-end process
 - [`account-query-service`](account-query-service): read side projection (GraphQL)
 - [`account-event-stream-processor`](account-event-stream-processor): optional Kafka Streams processor
 - [`account-bff`](account-bff): eventual consistency gateway using `revision`
+- [`account-ui`](account-ui): React web UI (TanStack Query + GraphQL + Axios) that talks to `account-bff`
 
 ## When to use this framework
 

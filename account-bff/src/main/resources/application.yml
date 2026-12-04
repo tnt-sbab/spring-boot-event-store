@@ -3,7 +3,7 @@ server:
 
 integration:
   account-command-service:
-    url: http://localhost:8080
+    url: http://localhost:8085
   account-query-service:
     url: http://localhost:9090
 
