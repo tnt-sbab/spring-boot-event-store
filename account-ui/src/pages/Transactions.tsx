@@ -1,5 +1,5 @@
 import { useAccountEvents } from '../api/events';
-import { ErrorAlert, formatAmount, Loading } from './ui';
+import { ErrorAlert, formatAmount, formatDateTime, Loading } from './ui';
 
 const types: Record<string, { label: string; badge: string; sign: string }> = {
     AccountOpenedEvent: { label: 'Account opened', badge: 'badge-info', sign: '' },
@@ -33,7 +33,7 @@ export default function Transactions({ accountId }: { accountId: string }) {
                         return (
                             <tr key={event.revision}>
                                 <td className="text-base-content/60">{event.revision}</td>
-                                <td>{new Date(event.occurredAt).toLocaleString()}</td>
+                                <td>{formatDateTime(event.occurredAt)}</td>
                                 <td>
                                     <span className={`badge badge-soft ${type.badge}`}>{type.label}</span>
                                 </td>

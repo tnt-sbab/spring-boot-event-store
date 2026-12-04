@@ -14,4 +14,7 @@ export function ErrorAlert({ message }: { message: string }) {
     );
 }
 
+// The sv-SE locale gives ISO-style timestamps: 2026-12-04 12:13:24
+export const formatDateTime = (isoTimestamp: string) => new Date(isoTimestamp).toLocaleString('sv-SE');
+
 export const formatAmount = (amount: number) => amount.toLocaleString('sv-SE');
