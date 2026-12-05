@@ -10,6 +10,7 @@ import se.sbab.event.MoneyDepositedEvent
 import se.sbab.event.MoneyWithdrawnEvent
 import se.sbab.eventsourcing.domain.Account
 import se.sbab.eventsourcing.domain.AccountStatus
+import java.time.Instant
 
 @SpringBootTest(
     properties = [
@@ -21,11 +22,12 @@ import se.sbab.eventsourcing.domain.AccountStatus
 class EventStoreServiceIT {
     @Autowired
     lateinit var eventStoreService: EventStoreService
+    private val now = Instant.now()
 
     @Test
     fun `Verify that the projected state for an AccountOpenedEvent is correct`() {
         val accountId = AccountId()
-        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(accountId)))
+        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(now, accountId)))
         val result = eventStoreService.getState(accountId)
         val revision = result.first
         val accountState = result.second as Account
@@ -39,9 +41,9 @@ class EventStoreServiceIT {
     @Test
     fun `Verify that the projected state for an AccountOpenedEvent followed by an MoneyDepositedEvent and MoneyWithdrawnEvent is correct`() {
         val accountId = AccountId()
-        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(accountId)))
-        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(accountId, 1000)))
-        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyWithdrawnEvent(accountId, 100)))
+        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(now, accountId)))
+        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(now, accountId, 1000)))
+        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyWithdrawnEvent(now, accountId, 100)))
         val result = eventStoreService.getState(accountId)
         val revision = result.first
         val accountState = result.second as Account
@@ -55,10 +57,10 @@ class EventStoreServiceIT {
     @Test
     fun `Verify that the projected state for an AccountOpenedEvent followed by and MoneyDepositedEvent, an MoneyWithdrawnEvent and an MoneyDepositedEvent is correct`() {
         val accountId = AccountId()
-        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(accountId)))
-        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(accountId, 500)))
-        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyWithdrawnEvent(accountId, 100)))
-        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(accountId, 400)))
+        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(now, accountId)))
+        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(now, accountId, 500)))
+        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyWithdrawnEvent(now, accountId, 100)))
+        eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(now, accountId, 400)))
         val result = eventStoreService.getState(accountId)
         val revision = result.first
         val accountState = result.second as Account
@@ -78,7 +80,7 @@ class EventStoreServiceIT {
     @Test
     fun `Verify that the revision number for an aggregate with one event is one`() {
         val accountId = AccountId()
-        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(accountId)))
+        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(now, accountId)))
         val revision = getRevision(accountId)
         assertEquals(1, revision.value)
     }
@@ -87,10 +89,10 @@ class EventStoreServiceIT {
     fun `Verify all revision numbers from zero up to 100`() {
         val accountId = AccountId()
         assertEquals(0, getRevision(accountId).value)
-        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(accountId)))
+        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(now, accountId)))
         assertEquals(1, getRevision(accountId).value)
         for (revisionNumber in 2..100) {
-            eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(accountId, 10)))
+            eventStoreService.save(id = accountId, updatedFrom = getRevision(accountId), events = listOf(MoneyDepositedEvent(now, accountId, 10)))
             assertEquals(revisionNumber, getRevision(accountId).value)
         }
     }

@@ -4,13 +4,8 @@
   "type": "record",
   "doc": "This event is emitted when money has been withdrawn from an existing account",
   "fields": [
-    {
-      "name": "accountId",
-      "type": { "type": "string", "logicalType": "account-id" }
-    },
-    {
-      "name": "amount",
-      "type": "int"
-    }
+    { "name": "createdAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "accountId", "type": { "type": "string", "logicalType": "account-id" } },
+    { "name": "amount", "type": "int" }
   ]
 }

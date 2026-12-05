@@ -12,6 +12,7 @@ import se.sbab.es.demo.query.repository.AccountRepository
 import se.sbab.event.AccountOpenedEvent
 import se.sbab.event.MoneyDepositedEvent
 import se.sbab.event.MoneyWithdrawnEvent
+import java.time.Instant
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class AccountProjectionServiceIT {
@@ -21,6 +22,8 @@ class AccountProjectionServiceIT {
     @Autowired
     lateinit var accountRepository: AccountRepository
 
+    private val now = Instant.now()
+
     @BeforeEach
     fun init() {
         accountRepository.deleteAll()
@@ -29,7 +32,7 @@ class AccountProjectionServiceIT {
     @Test
     fun `AccountOpenedEvent should add the account to accountRepository with balance zero`() {
         val accountId = AccountId()
-        applicationEventPublisher.publishEvent(AccountOpenedEvent(accountId))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
         val account = accountRepository.findByAccountId(accountId)!!
         assertEquals(accountId, account.accountId)
         assertEquals(0, account.balance)
@@ -39,8 +42,8 @@ class AccountProjectionServiceIT {
     fun `MoneyDepositedEvent should add the amount to the balance`() {
         val accountId = AccountId()
         val amount = 1234
-        applicationEventPublisher.publishEvent(AccountOpenedEvent(accountId))
-        applicationEventPublisher.publishEvent(MoneyDepositedEvent(accountId, amount))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
+        applicationEventPublisher.publishEvent(MoneyDepositedEvent(now, accountId, amount))
         val account = accountRepository.findByAccountId(accountId)!!
         assertEquals(accountId, account.accountId)
         assertEquals(amount, account.balance)
@@ -51,9 +54,9 @@ class AccountProjectionServiceIT {
         val accountId = AccountId()
         val depositAmount = 5000
         val withdrawAmount = 1000
-        applicationEventPublisher.publishEvent(AccountOpenedEvent(accountId))
-        applicationEventPublisher.publishEvent(MoneyDepositedEvent(accountId, depositAmount))
-        applicationEventPublisher.publishEvent(MoneyWithdrawnEvent(accountId, withdrawAmount))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
+        applicationEventPublisher.publishEvent(MoneyDepositedEvent(now, accountId, depositAmount))
+        applicationEventPublisher.publishEvent(MoneyWithdrawnEvent(now, accountId, withdrawAmount))
         val account = accountRepository.findByAccountId(accountId)!!
         assertEquals(accountId, account.accountId)
         assertEquals(4000, account.balance)
@@ -63,7 +66,7 @@ class AccountProjectionServiceIT {
     fun `MoneyDepositedEvent on a non existing account should throw an exception`() {
         val accountId = AccountId()
         val exception = assertThrows(IllegalStateException::class.java) {
-            applicationEventPublisher.publishEvent(MoneyDepositedEvent(accountId, 5000))
+            applicationEventPublisher.publishEvent(MoneyDepositedEvent(now, accountId, 5000))
         }
         assertEquals("Account with id=$accountId not found", exception.message)
     }
@@ -72,7 +75,7 @@ class AccountProjectionServiceIT {
     fun `MoneyWithdrawnEvent on a non existing account should throw an exception`() {
         val accountId = AccountId()
         val exception = assertThrows(IllegalStateException::class.java) {
-            applicationEventPublisher.publishEvent(MoneyWithdrawnEvent(accountId, 5000))
+            applicationEventPublisher.publishEvent(MoneyWithdrawnEvent(now, accountId, 5000))
         }
         assertEquals("Account with id=$accountId not found", exception.message)
     }

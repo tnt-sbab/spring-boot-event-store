@@ -17,6 +17,7 @@ import se.sbab.es.demo.query.repository.Account
 import se.sbab.es.demo.query.repository.AccountRepository
 import se.sbab.event.AccountOpenedEvent
 import se.sbab.event.MoneyDepositedEvent
+import java.time.Instant
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @AutoConfigureGraphQlTester
@@ -29,6 +30,8 @@ class AccountControllerIT {
 
     @Autowired
     lateinit var accountRepository: AccountRepository
+
+    private val now = Instant.now()
 
     @BeforeEach
     @Transactional
@@ -46,7 +49,7 @@ class AccountControllerIT {
     @Test
     fun `resolve a new empty account should return correct account with zero balance`() {
         val accountId = AccountId()
-        applicationEventPublisher.publishEvent(AccountOpenedEvent(accountId))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
         val account = findAccount(accountId).getAccount()
         assertEquals(accountId, account.accountId)
         assertEquals(0, account.balance)
@@ -56,8 +59,8 @@ class AccountControllerIT {
     fun `resolve an account with money deposited should return correct account with correct balance`() {
         val accountId = AccountId()
         val amount = 10500
-        applicationEventPublisher.publishEvent(AccountOpenedEvent(accountId))
-        applicationEventPublisher.publishEvent(MoneyDepositedEvent(accountId, amount))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
+        applicationEventPublisher.publishEvent(MoneyDepositedEvent(now, accountId, amount))
         val account = findAccount(accountId).getAccount()
         assertEquals(accountId, account.accountId)
         assertEquals(amount, account.balance)
@@ -149,8 +152,8 @@ class AccountControllerIT {
 
     private fun createAccount(balance: Int): AccountId {
         val accountId = AccountId()
-        applicationEventPublisher.publishEvent(AccountOpenedEvent(accountId))
-        applicationEventPublisher.publishEvent(MoneyDepositedEvent(accountId, balance))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
+        applicationEventPublisher.publishEvent(MoneyDepositedEvent(now, accountId, balance))
         return accountId
     }
 }
