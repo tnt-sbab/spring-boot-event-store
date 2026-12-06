@@ -1,0 +1,4 @@
+type Transaction {
+    occurredAt: DateTime!
+    amount: Int!
+}

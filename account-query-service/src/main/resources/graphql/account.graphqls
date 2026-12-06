@@ -3,4 +3,5 @@ type Account {
     createdAt: DateTime!
     updatedAt: DateTime!
     balance: Int!
+    transactions: [Transaction!]!
 }

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional
 import se.sbab.demo.es.AccountId
 import se.sbab.es.demo.query.repository.Account
 import se.sbab.es.demo.query.repository.AccountRepository
+import se.sbab.es.demo.query.repository.AccountTransaction
 import se.sbab.es.demo.query.repository.AccountTransactionRepository
 import se.sbab.event.AccountOpenedEvent
 import se.sbab.event.MoneyDepositedEvent
@@ -139,6 +140,35 @@ class AccountControllerIT {
                 assertTrue(get("hasPrevious").booleanValue())
             }
         }
+    }
+
+    @Test
+    fun `resolve an account should return its transactions and no others`() {
+        val accountId = AccountId()
+        val otherAccountId = AccountId()
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, otherAccountId))
+        accountTransactionRepository.save(AccountTransaction(accountId = accountId, occurredAt = now, amount = 1000))
+        accountTransactionRepository.save(AccountTransaction(accountId = accountId, occurredAt = now, amount = -400))
+        accountTransactionRepository.save(AccountTransaction(accountId = otherAccountId, occurredAt = now, amount = 50))
+
+        val transactions = graphQlTester.documentName("accountWithTransactions")
+            .variable("accountId", accountId).execute()
+            .errors().verify()
+            .path("\$.data.account.transactions").entity(JsonNode::class.java).get()
+
+        val amounts = (0 until transactions.size()).map { transactions.get(it).get("amount").asInt() }
+        assertEquals(listOf(1000, -400), amounts.sortedDescending())
+    }
+
+    @Test
+    fun `resolve an account without transactions should return an empty list`() {
+        val accountId = AccountId()
+        applicationEventPublisher.publishEvent(AccountOpenedEvent(now, accountId))
+
+        graphQlTester.documentName("accountWithTransactions").variable("accountId", accountId).execute()
+            .errors().verify()
+            .path("\$.data.account.transactions").entityList(Any::class.java).hasSize(0)
     }
 
     private fun findAccount(accountId: AccountId): GraphQlTester.Response =
