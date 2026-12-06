@@ -4,5 +4,10 @@ query Account($accountId: ID!) {
         balance
         createdAt
         updatedAt
+        transactions {
+            occurredAt
+            amount
+            transactionType
+        }
     }
 }

@@ -69,9 +69,16 @@ makes polling hit `account-bff` like every other request.
 
 ### Transactions
 
-The GraphQL schema does not expose transactions, so the transaction list is the account's event history, read through
-`account-bff` with `GET /account-bff/api/v1/account-events/{id}` (`src/api/events.ts`). It comes straight from the
-event store, so it is always up to date. `MoneyDepositedEvent` and `MoneyWithdrawnEvent` payloads carry the amount.
+The transactions are read through GraphQL: the `Account` query (`src/graphql/account.graphql`) fetches
+`account.transactions { transactionType occurredAt amount }`, and `Transactions.tsx` renders them. `transactionType` is `DEPOSIT` or
+`WITHDRAWAL`, and `amount` is negative for withdrawals.
+
+### Raw events (developer help)
+
+The account page ends with a collapsed **Raw events** panel (`AccountEvents.tsx`). When expanded it fetches the account's
+event history from the event store through `account-bff` with `GET /account-bff/api/v1/account-events/{id}`
+(`useAccountEvents` in `src/api/events.ts`) and shows it as pretty printed, highlighted JSON (`JsonView.tsx`) with a
+copy button. The events are not fetched until the panel is opened.
 
 ## Styling
 
@@ -90,7 +97,7 @@ vite.config.ts          Vite config + dev proxy to account-bff
 src/graphql/            GraphQL queries used by the UI
 src/generated/          Generated hooks (git-ignored)
 src/api/                Axios client, interceptor, GraphQL fetcher, command and event hooks
-src/pages/              Account list, account details, deposit/withdraw form, transactions
+src/pages/              Account list, account details, deposit/withdraw form, transactions, raw events panel
 src/styles.css          Tailwind + daisyUI setup
 ```
 

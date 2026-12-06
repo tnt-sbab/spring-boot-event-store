@@ -3,7 +3,7 @@ query AccountWithTransactions($accountId: ID) {
         accountId
         balance
         transactions {
-            type
+            transactionType
             occurredAt
             amount
         }

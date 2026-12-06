@@ -8,10 +8,11 @@ export interface AccountEvent {
     eventPayload: string;
 }
 
-// The GraphQL schema has no transactions, so they are read from the event store via account-bff.
-// Reading is done directly from the command side, so the list is always up to date.
-export const useAccountEvents = (accountId: string) =>
+// Raw event history from the event store via account-bff, used by the developer events panel.
+// Pass enabled=false to postpone fetching until the events are actually needed.
+export const useAccountEvents = (accountId: string, enabled = true) =>
     useQuery({
         queryKey: ['AccountEvents', accountId],
         queryFn: async () => (await apiClient.get<AccountEvent[]>(`/api/v1/account-events/${accountId}`)).data,
+        enabled,
     });

@@ -160,7 +160,7 @@ class AccountControllerIT {
         val amounts = (0 until transactions.size()).map { transactions.get(it).get("amount").asInt() }
         assertEquals(listOf(1000, -400), amounts.sortedDescending())
         val typesByAmount = (0 until transactions.size()).associate {
-            transactions.get(it).get("amount").asInt() to transactions.get(it).get("type").asString()
+            transactions.get(it).get("amount").asInt() to transactions.get(it).get("transactionType").asString()
         }
         assertEquals(mapOf(1000 to "DEPOSIT", -400 to "WITHDRAWAL"), typesByAmount)
     }

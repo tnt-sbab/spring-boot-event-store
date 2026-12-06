@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useAccountQuery } from '../generated/graphql';
+import AccountEvents from './AccountEvents';
 import MoneyForm from './MoneyForm';
 import Transactions from './Transactions';
 import { ErrorAlert, formatAmount, Loading } from './ui';
@@ -36,9 +37,11 @@ export default function AccountPage() {
             <div className="card bg-base-100 shadow-md">
                 <div className="card-body">
                     <h2 className="card-title">Transactions</h2>
-                    <Transactions accountId={accountId} />
+                    <Transactions transactions={data.account.transactions} />
                 </div>
             </div>
+
+            <AccountEvents accountId={accountId} />
         </>
     );
 }

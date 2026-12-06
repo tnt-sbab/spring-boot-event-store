@@ -8,6 +8,18 @@ type Account {
     createdAt: DateTime!
     updatedAt: DateTime!
     balance: Int!
+    transactions: [Transaction!]!
+}
+
+enum TransactionType {
+    DEPOSIT
+    WITHDRAWAL
+}
+
+type Transaction {
+    transactionType: TransactionType!
+    occurredAt: DateTime!
+    amount: Int!
 }
 
 type PageInfo {
