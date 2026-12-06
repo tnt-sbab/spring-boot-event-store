@@ -1,0 +1,11 @@
+query AccountWithTransactions($accountId: ID) {
+    account(accountId: $accountId) {
+        accountId
+        balance
+        transactions {
+            type
+            occurredAt
+            amount
+        }
+    }
+}

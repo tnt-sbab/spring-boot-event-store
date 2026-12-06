@@ -10,6 +10,7 @@ import se.sbab.event.MoneyDepositedEvent
 import se.sbab.event.MoneyWithdrawnEvent
 import se.sbab.eventsourcing.domain.Account
 import se.sbab.eventsourcing.service.EventStoreService
+import java.time.Instant
 import java.util.UUID
 
 @SpringBootTest(
@@ -26,10 +27,12 @@ class DomainStateRepositoryIT {
     @Autowired
     lateinit var domainStateRepository: DomainStateRepository
 
+    private val now = Instant.now()
+
     @Test
     fun `AggregateRepository get by id for one event should return latest projected state`() {
         val accountId = AccountId()
-        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(accountId)))
+        eventStoreService.save(id = accountId, events = listOf(AccountOpenedEvent(now, accountId)))
         val result = eventStoreService.getState(accountId).second
 
         val aggregateRoot = domainStateRepository.getById(accountId) as Account
@@ -43,9 +46,9 @@ class DomainStateRepositoryIT {
         eventStoreService.save(
             id = accountId,
             events = listOf(
-                AccountOpenedEvent(accountId),
-                MoneyDepositedEvent(accountId, 1000),
-                MoneyWithdrawnEvent(accountId, 100),
+                AccountOpenedEvent(now, accountId),
+                MoneyDepositedEvent(now, accountId, 1000),
+                MoneyWithdrawnEvent(now, accountId, 100),
             ),
         )
         val result = eventStoreService.getState(accountId).second
@@ -61,8 +64,8 @@ class DomainStateRepositoryIT {
         eventStoreService.save(
             id = accountId,
             events = listOf(
-                AccountOpenedEvent(accountId),
-                MoneyDepositedEvent(accountId, 1000),
+                AccountOpenedEvent(now, accountId),
+                MoneyDepositedEvent(now, accountId, 1000),
             ),
         )
         val result = eventStoreService.getState(accountId).second

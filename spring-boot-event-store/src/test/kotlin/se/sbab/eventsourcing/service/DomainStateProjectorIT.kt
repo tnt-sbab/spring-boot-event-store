@@ -11,6 +11,7 @@ import se.sbab.event.MoneyDepositedEvent
 import se.sbab.event.MoneyWithdrawnEvent
 import se.sbab.eventsourcing.domain.Account
 import se.sbab.eventsourcing.domain.AccountStatus
+import java.time.Instant
 
 @SpringBootTest(
     properties = [
@@ -23,11 +24,12 @@ class DomainStateProjectorIT {
 
     @Autowired
     lateinit var domainStateProjector: DomainStateProjector
+    private val now = Instant.now()
 
     @Test
     fun testOpenAccount() {
         val accountId = AccountId()
-        val events = listOf(AccountOpenedEvent(accountId))
+        val events = listOf(AccountOpenedEvent(now, accountId))
         val accountState = domainStateProjector.currentState(events) as Account
         assertEquals(accountId, accountState.id)
         assertEquals(0, accountState.balance)
@@ -38,9 +40,9 @@ class DomainStateProjectorIT {
     fun testWithdrawFromAccount() {
         val accountId = AccountId()
         val events = listOf(
-            AccountOpenedEvent(accountId),
-            MoneyDepositedEvent(accountId, 300),
-            MoneyWithdrawnEvent(accountId, 100),
+            AccountOpenedEvent(now, accountId),
+            MoneyDepositedEvent(now, accountId, 300),
+            MoneyWithdrawnEvent(now, accountId, 100),
         )
         val accountState = domainStateProjector.currentState(events) as Account
         assertEquals(accountId, accountState.id)
@@ -52,11 +54,11 @@ class DomainStateProjectorIT {
     fun testWithdrawManyTimesAccount() {
         val accountId = AccountId()
         val events = listOf(
-            AccountOpenedEvent(accountId),
-            MoneyDepositedEvent(accountId, 300),
-            MoneyWithdrawnEvent(accountId, 100),
-            MoneyWithdrawnEvent(accountId, 50),
-            MoneyWithdrawnEvent(accountId, 25),
+            AccountOpenedEvent(now, accountId),
+            MoneyDepositedEvent(now, accountId, 300),
+            MoneyWithdrawnEvent(now, accountId, 100),
+            MoneyWithdrawnEvent(now, accountId, 50),
+            MoneyWithdrawnEvent(now, accountId, 25),
         )
         val accountState = domainStateProjector.currentState(events) as Account
         assertEquals(accountId, accountState.id)
@@ -68,9 +70,9 @@ class DomainStateProjectorIT {
     fun testDepositToAccount() {
         val accountId = AccountId()
         val events = listOf(
-            AccountOpenedEvent(accountId),
-            MoneyDepositedEvent(accountId, 300),
-            MoneyDepositedEvent(accountId, 100),
+            AccountOpenedEvent(now, accountId),
+            MoneyDepositedEvent(now, accountId, 300),
+            MoneyDepositedEvent(now, accountId, 100),
         )
         val accountState = domainStateProjector.currentState(events) as Account
         assertEquals(accountId, accountState.id)
@@ -82,10 +84,10 @@ class DomainStateProjectorIT {
     fun testDepositToAndWithdrawMoneyFromAccount() {
         val accountId = AccountId()
         val events = listOf(
-            AccountOpenedEvent(accountId),
-            MoneyDepositedEvent(accountId, 300),
-            MoneyDepositedEvent(accountId, 100),
-            MoneyWithdrawnEvent(accountId, 50),
+            AccountOpenedEvent(now, accountId),
+            MoneyDepositedEvent(now, accountId, 300),
+            MoneyDepositedEvent(now, accountId, 100),
+            MoneyWithdrawnEvent(now, accountId, 50),
         )
         val accountState = domainStateProjector.currentState(events) as Account
         assertEquals(accountId, accountState.id)
@@ -97,10 +99,10 @@ class DomainStateProjectorIT {
     fun testCloseAccount() {
         val accountId = AccountId()
         val events = listOf(
-            AccountOpenedEvent(accountId),
-            MoneyDepositedEvent(accountId, 300),
-            MoneyWithdrawnEvent(accountId, 300),
-            AccountClosedEvent(accountId),
+            AccountOpenedEvent(now, accountId),
+            MoneyDepositedEvent(now, accountId, 300),
+            MoneyWithdrawnEvent(now, accountId, 300),
+            AccountClosedEvent(now, accountId),
         )
         val accountState = domainStateProjector.currentState(events) as Account
         assertEquals(accountId, accountState.id)

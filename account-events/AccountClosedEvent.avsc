@@ -4,9 +4,7 @@
   "type": "record",
   "doc": "This event is emitted when an existing account has been closed",
   "fields": [
-    {
-      "name": "accountId",
-      "type": { "type": "string", "logicalType": "account-id" }
-    }
+    { "name": "createdAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "accountId", "type": { "type": "string", "logicalType": "account-id" } }
   ]
 }

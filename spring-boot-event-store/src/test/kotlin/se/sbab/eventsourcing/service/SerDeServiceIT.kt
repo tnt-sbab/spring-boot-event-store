@@ -11,6 +11,7 @@ import se.sbab.event.AccountClosedEvent
 import se.sbab.event.AccountOpenedEvent
 import se.sbab.event.MoneyWithdrawnEvent
 import java.nio.ByteBuffer
+import java.time.Instant
 
 @SpringBootTest(
     properties = [
@@ -24,9 +25,11 @@ class SerDeServiceIT {
     @Autowired
     lateinit var serDeService: SchemaRegistrySerDeService
 
+    private val now = Instant.now()
+
     @Test
     fun `serialize and deserialize a AccountOpenedEvent`() {
-        val event = AccountOpenedEvent(AccountId())
+        val event = AccountOpenedEvent(now, AccountId())
         val bytes = serDeService.serialize(event)
         val deserializedEvent = serDeService.deserialize(bytes)
         assertEquals(event, deserializedEvent)
@@ -37,7 +40,7 @@ class SerDeServiceIT {
 
     @Test
     fun `serialize and deserialize a AccountClosedEvent`() {
-        val event = AccountClosedEvent(AccountId())
+        val event = AccountClosedEvent(now, AccountId())
         val bytes = serDeService.serialize(event)
         val deserializedEvent = serDeService.deserialize(bytes)
         assertEquals(event, deserializedEvent)
@@ -47,7 +50,7 @@ class SerDeServiceIT {
 
     @Test
     fun `serialize and deserialize a MoneyWithdrawnEvent`() {
-        val event = MoneyWithdrawnEvent(AccountId(), 100)
+        val event = MoneyWithdrawnEvent(now, AccountId(), 100)
         val bytes = serDeService.serialize(event)
         val deserializedEvent = serDeService.deserialize(bytes)
         assertEquals(event, deserializedEvent)
