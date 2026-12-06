@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional
 import se.sbab.demo.es.AccountId
 import se.sbab.es.demo.query.repository.Account
 import se.sbab.es.demo.query.repository.AccountRepository
+import se.sbab.es.demo.query.repository.AccountTransactionRepository
 import se.sbab.event.AccountOpenedEvent
 import se.sbab.event.MoneyDepositedEvent
 import java.time.Instant
@@ -31,11 +32,16 @@ class AccountControllerIT {
     @Autowired
     lateinit var accountRepository: AccountRepository
 
+    @Autowired
+    lateinit var accountTransactionRepository: AccountTransactionRepository
+
+
     private val now = Instant.now()
 
     @BeforeEach
     @Transactional
     fun init() {
+        accountTransactionRepository.deleteAll()
         accountRepository.deleteAll()
     }
 

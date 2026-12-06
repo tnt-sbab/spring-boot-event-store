@@ -50,3 +50,38 @@ databaseChangeLog:
                   type: boolean
                   constraints:
                     nullable: false
+  - changeSet:
+      id: 3
+      author: pknu
+      changes:
+        - createSequence:
+            sequenceName: ACCOUNT_TRANSACTIONS_SEQ
+            startValue: 1
+            incrementBy: 1
+        - createTable:
+            tableName: ACCOUNT_TRANSACTIONS
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  defaultValueSequenceNext: ACCOUNT_TRANSACTIONS_SEQ
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: occurred_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: account_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_account_transactions_account
+                    references: ACCOUNT(account_id)
