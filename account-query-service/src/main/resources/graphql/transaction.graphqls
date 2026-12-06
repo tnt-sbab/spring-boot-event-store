@@ -1,4 +1,10 @@
+enum TransactionType {
+    DEPOSIT
+    WITHDRAWAL
+}
+
 type Transaction {
     occurredAt: DateTime!
     amount: Int!
+    transactionType: TransactionType!
 }

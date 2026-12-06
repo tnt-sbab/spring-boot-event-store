@@ -20,6 +20,11 @@ class AccountTransactionController(private val accountTransactionRepository: Acc
         return accounts.associateWith { transactionsByAccountId[it.accountId] ?: emptyList() }
     }
 
+    // The type is derived from the sign of the amount: negative is a withdrawal, otherwise a deposit
+    @SchemaMapping(typeName = "Transaction", field = "transactionType")
+    fun transactionType(transaction: AccountTransaction): TransactionType =
+        if (transaction.amount < 0) TransactionType.WITHDRAWAL else TransactionType.DEPOSIT
+
     // The DateTime scalar does not accept Instant, so expose it as an OffsetDateTime in UTC
     @SchemaMapping(typeName = "Transaction", field = "occurredAt")
     fun occurredAt(transaction: AccountTransaction): OffsetDateTime =
