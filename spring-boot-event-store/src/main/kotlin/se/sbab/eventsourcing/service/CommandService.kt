@@ -52,6 +52,7 @@ class CommandServiceImpl<T : DomainState>(private val eventStoreService: EventSt
                 state = updated.second
             },
         ) {
+            @Suppress("UNCHECKED_CAST")
             val events = updateFunction(state as T?)
             eventStoreService.save(aggregateId, revision, events)
             events
@@ -75,7 +76,7 @@ class CommandServiceImpl<T : DomainState>(private val eventStoreService: EventSt
         while (true) {
             try {
                 return block()
-            } catch (e: DataIntegrityViolationException) {
+            } catch (_: DataIntegrityViolationException) {
                 logger.debug("Concurrent save operations detected. Will perform a retry.")
                 beforeRetry()
             }
