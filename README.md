@@ -137,7 +137,22 @@ data class Account(val balance: Int = 0) : DomainState {
 }
 ```
 
-Command execution stays explicit and close to standard Spring code:
+A command handler is a plain class. It takes the current state, validates the command and returns the event to persist:
+
+```kotlin
+class DepositMoneyCommandHandler(private val account: Account?) {
+  fun handle(command: DepositMoneyCommand): MoneyDepositedEvent {
+    checkNotNull(account) { "Account not found" }
+    require(command.depositAmount > 0) { "Amount to deposit cannot be zero or negative" }
+    return MoneyDepositedEvent(Instant.now(), command.accountId, command.depositAmount)
+  }
+}
+```
+
+## Your POJO logic, the framework's magic: `CommandService` connects them
+
+The `CommandService` is the bridge between your plain domain code and the event store. You give it an aggregate id and a
+lambda. The lambda receives the aggregate's current state and returns the event(s) to persist:
 
 ```kotlin
 commandService.apply(command.accountId) { account ->
@@ -145,22 +160,21 @@ commandService.apply(command.accountId) { account ->
 }
 ```
 
-## Your POJO logic, the framework's magic: `CommandService` connects them
+Here `DepositMoneyCommandHandler` is the plain class shown above. It contains only business logic: no framework
+dependencies, no database calls and no event handling plumbing. Everything around it is done by `apply`:
 
-The `CommandService` is where your plain POJO domain logic meets the framework's event sourcing machinery.
-
-Your command handlers contain only pure business logic—no framework dependencies, no database calls, no event handling
-plumbing. Write them like you would write any other business logic: take the current state, apply rules, emit events.
-
-When you call `commandService.apply(aggregateId) { account -> ... }`, the framework orchestrates everything behind the
-scenes:
-
-- **State reconstruction**: The framework replays all events from the event store to hydrate the current aggregate state
-- **Command execution**: Your handler runs against that state in a clean, testable way
-- **Event persistence**: Emitted events are saved atomically with automatic versioning and schema compatibility
-- **Optimistic concurrency**: If another thread modifies the same aggregate concurrently, the framework retries automatically
-- **Event publication**: Persisted events are immediately published through Spring events for projection updates and downstream systems
-- **Metrics**: All of this is instrumented for observability
+1. **State reconstruction**: The events of the aggregate are read from the event store and replayed through
+   `DomainState.onEvent` to build the current state, which is passed to your lambda as `account`. The revision of the last
+   event read is remembered.
+2. **Command execution**: Your handler runs against that state and returns an event, so it is easy to unit test in isolation.
+3. **Event persistence**: The returned event is saved atomically with the next revision number and a schema-checked Avro
+   payload.
+4. **Optimistic concurrency**: If another thread saved an event for the same aggregate in the meantime, the save is rejected
+   by the unique constraint on aggregate id and revision. `apply` then reads only the events newer than the revision it
+   already has, applies them to the state it already holds, and runs your handler again against the fresh state. This is
+   repeated until the save succeeds.
+5. **Event publication**: Persisted events are published through Spring events for projection updates and downstream systems.
+6. **Metrics**: The whole flow is instrumented for observability.
 
 The result: your business logic stays ignorant of all this complexity, while still getting industrial-strength event sourcing for free.
 
