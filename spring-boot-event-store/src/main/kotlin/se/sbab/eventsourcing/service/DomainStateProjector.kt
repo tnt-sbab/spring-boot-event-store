@@ -25,15 +25,18 @@ import java.util.NoSuchElementException
 class DomainStateProjector(
     private val rootStateProjector: RootStateProjector,
 ) {
-    fun currentState(events: List<Event>): DomainState {
+    fun currentState(events: List<Event>): DomainState = currentState(null, events)
+
+    /**
+     * Projects [events] on top of [initialState]. If [initialState] is null the first event is used to create it.
+     */
+    fun currentState(initialState: DomainState?, events: List<Event>): DomainState {
         if (events.isEmpty()) {
             throw NoSuchElementException("Can not project an empty list")
         }
-        val firstEvent = events.first()
-        val remainingEvents = events.takeLast(events.size - 1)
-        val initialState = rootStateProjector.onEvent(firstEvent)
-        return remainingEvents.fold(initialState) { currentState, event ->
-            currentState.onEvent(event)
+        if (initialState == null) {
+            return events.drop(1).fold(rootStateProjector.onEvent(events.first())) { state, event -> state.onEvent(event) }
         }
+        return events.fold(initialState) { state, event -> state.onEvent(event) }
     }
 }

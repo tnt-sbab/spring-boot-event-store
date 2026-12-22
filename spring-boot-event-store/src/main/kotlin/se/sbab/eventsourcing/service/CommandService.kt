@@ -38,18 +38,20 @@ class CommandServiceImpl<T : DomainState>(private val eventStoreService: EventSt
 
     @Timed(value = "event_store_persist_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
     override fun apply(aggregateId: AggregateId, updateFunction: (T?) -> Event): Event {
-        return retryOnDataIntegrityViolationException {
-            val (revision, state) = eventStoreService.getState(aggregateId)
-            val event = updateFunction(state as T?)
-            eventStoreService.save(aggregateId, revision, listOf(event))
-            event
-        }
+        return applyList(aggregateId) { state -> listOf(updateFunction(state)) }.single()
     }
 
     @Timed(value = "event_store_persist_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
     override fun applyList(aggregateId: AggregateId, updateFunction: (T?) -> List<Event>): List<Event> {
-        return retryOnDataIntegrityViolationException {
-            val (revision, state) = eventStoreService.getState(aggregateId)
+        var (revision, state) = eventStoreService.getState(aggregateId)
+        return retryOnDataIntegrityViolationException(
+            beforeRetry = {
+                // Only read the events written after the revision we already have projected
+                val updated = eventStoreService.getState(aggregateId, revision, state)
+                revision = updated.first
+                state = updated.second
+            },
+        ) {
             val events = updateFunction(state as T?)
             eventStoreService.save(aggregateId, revision, events)
             events
@@ -67,6 +69,7 @@ class CommandServiceImpl<T : DomainState>(private val eventStoreService: EventSt
     }
 
     private fun <T> retryOnDataIntegrityViolationException(
+        beforeRetry: () -> Unit = {},
         block: () -> T,
     ): T {
         while (true) {
@@ -74,6 +77,7 @@ class CommandServiceImpl<T : DomainState>(private val eventStoreService: EventSt
                 return block()
             } catch (e: DataIntegrityViolationException) {
                 logger.debug("Concurrent save operations detected. Will perform a retry.")
+                beforeRetry()
             }
         }
     }

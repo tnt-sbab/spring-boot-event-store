@@ -24,6 +24,9 @@ import java.util.UUID
 interface EventRepository : CrudRepository<EventEntity, Long> {
     fun findAllByAggregateIdOrderByRevision(aggregateId: UUID): List<EventEntity>
 
+    @Query("select e from EVENTS e where e.aggregateId = :aggregateId and e.revision > :revision order by e.revision")
+    fun findAllByAggregateIdAndRevisionGreaterThan(aggregateId: UUID, revision: Revision): List<EventEntity>
+
     @Query("select coalesce(cast(max(revision) as int), 0) from EVENTS where aggregateId = :aggregateId")
     fun findRevisionForAggregateId(aggregateId: UUID): Revision
 

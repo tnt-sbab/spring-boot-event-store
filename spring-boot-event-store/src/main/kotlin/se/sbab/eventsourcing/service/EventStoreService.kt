@@ -33,6 +33,11 @@ interface EventStoreService {
 
     fun getState(id: AggregateId): Pair<Revision, DomainState?>
 
+    /**
+     * Brings [state], known to be at [revision], up to date by projecting only the events with a higher revision.
+     */
+    fun getState(id: AggregateId, revision: Revision, state: DomainState?): Pair<Revision, DomainState?>
+
     fun getRevision(id: AggregateId): Revision
 }
 
@@ -68,6 +73,16 @@ class EventStoreServiceImpl(
         }
         val events = serDeService.deserialize(eventEntityList)
         return Pair(getRevision(eventEntityList), projector.currentState(events))
+    }
+
+    @Timed(value = "event_store_read_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
+    override fun getState(id: AggregateId, revision: Revision, state: DomainState?): Pair<Revision, DomainState?> {
+        val newEventEntities = repository.findAllByAggregateIdAndRevisionGreaterThan(id.get(), revision)
+        if (newEventEntities.isEmpty()) {
+            return Pair(revision, state)
+        }
+        val events = serDeService.deserialize(newEventEntities)
+        return Pair(getRevision(newEventEntities), projector.currentState(state, events))
     }
 
     override fun getRevision(id: AggregateId): Revision = repository.findRevisionForAggregateId(id.get())
