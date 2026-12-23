@@ -1,0 +1,6 @@
+# The tests publish events directly as Spring events. Do not connect to a Kafka broker running on the developer machine,
+# since the consumed events would be projected into the test database.
+# This file is in config/ so that it is loaded in addition to, not instead of, the application.yml of the service.
+spring:
+  autoconfigure:
+    exclude: org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
