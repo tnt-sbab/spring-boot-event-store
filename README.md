@@ -137,6 +137,13 @@ data class Account(val balance: Int = 0) : DomainState {
 }
 ```
 
+> **Keep the state small.** A `DomainState` class only holds what the command handlers need to make business decisions,
+> such as the balance used to reject a withdrawal. Data that is only displayed, such as an account name, belongs in
+> the events and is projected on the query side. Leave it out of the `DomainState` class. This keeps the state cheap to
+> rebuild and snapshot, and it means a new display field never forces a change to your command-side code. Don't add
+> state "just in case": the events keep all the data, so a field can be added to the state whenever a command handler
+> needs it, and it is filled in from the existing events.
+
 A command handler is a plain class. It takes the current state, validates the command and returns the event to persist:
 
 ```kotlin
