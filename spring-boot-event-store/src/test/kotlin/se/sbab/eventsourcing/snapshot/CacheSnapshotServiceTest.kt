@@ -19,6 +19,21 @@ class CacheSnapshotServiceTest {
         override fun onEvent(event: Event) = this
     }
 
+    @Snapshottable(everyNRevisions = 2)
+    data class EveryTwoRevisions(val value: Int = 0) : DomainState {
+        override fun onEvent(event: Event) = this
+    }
+
+    @Snapshottable(everyNRevisions = 0)
+    data class NeverByRevisions(val value: Int = 0) : DomainState {
+        override fun onEvent(event: Event) = this
+    }
+
+    @Snapshottable(projectionTimeThresholdMs = 50)
+    data class SlowProjection(val value: Int = 0) : DomainState {
+        override fun onEvent(event: Event) = this
+    }
+
     private val cacheName = "snapshots"
     private val cacheManager = ConcurrentMapCacheManager(cacheName)
     private val aggregateId = AccountId()
@@ -110,5 +125,33 @@ class CacheSnapshotServiceTest {
     @Test
     fun `Loading a missing snapshot returns null`() {
         assertNull(service().load(aggregateId))
+    }
+
+    @Test
+    fun `The annotation can lower the revision interval set in the properties`() {
+        service(everyNRevisions = 3).storeIfNeeded(aggregateId, Revision(0), Revision(2), EveryTwoRevisions(), Duration.ZERO)
+        assertEquals(Snapshot(Revision(2), EveryTwoRevisions()), service().load(aggregateId))
+    }
+
+    @Test
+    fun `The annotation can disable the revision interval set in the properties`() {
+        service(everyNRevisions = 3).storeIfNeeded(aggregateId, Revision(0), Revision(10), NeverByRevisions(), Duration.ZERO)
+        assertNull(cachedJson())
+    }
+
+    @Test
+    fun `The annotation can set a projection time threshold when none is set in the properties`() {
+        val service = service(everyNRevisions = 0, threshold = Duration.ZERO)
+        service.storeIfNeeded(aggregateId, Revision(0), Revision(1), SlowProjection(), Duration.ofMillis(49))
+        assertNull(cachedJson())
+        service.storeIfNeeded(aggregateId, Revision(0), Revision(1), SlowProjection(), Duration.ofMillis(50))
+        assertNotNull(cachedJson())
+    }
+
+    @Test
+    fun `The annotation threshold replaces the threshold in the properties`() {
+        val service = service(everyNRevisions = 0, threshold = Duration.ofMillis(1000))
+        service.storeIfNeeded(aggregateId, Revision(0), Revision(1), SlowProjection(), Duration.ofMillis(50))
+        assertNotNull(cachedJson())
     }
 }

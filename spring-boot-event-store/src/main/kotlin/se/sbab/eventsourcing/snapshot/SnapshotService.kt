@@ -101,7 +101,7 @@ class CacheSnapshotService(
         projectionTime: Duration,
     ) {
         val type = state::class.java
-        if (!isSnapshottable(type) || !isSnapshotDue(fromRevision, toRevision, projectionTime)) return
+        if (!isSnapshottable(type) || !isSnapshotDue(type, fromRevision, toRevision, projectionTime)) return
         try {
             val envelope = Envelope(type.name, SnapshotSignature.of(type), toRevision.value, mapper.valueToTree(state))
             cache.put(id.get().toString(), mapper.writeValueAsString(envelope))
@@ -110,9 +110,11 @@ class CacheSnapshotService(
         }
     }
 
-    private fun isSnapshotDue(fromRevision: Revision, toRevision: Revision, projectionTime: Duration): Boolean {
-        val everyNRevisions = properties.everyNRevisions
-        val threshold = properties.projectionTimeThreshold
+    private fun isSnapshotDue(type: Class<*>, fromRevision: Revision, toRevision: Revision, projectionTime: Duration): Boolean {
+        val annotation = type.getAnnotation(Snapshottable::class.java)
+        val everyNRevisions = annotation.everyNRevisions.takeIf { it >= 0 } ?: properties.everyNRevisions
+        val threshold = annotation.projectionTimeThresholdMs.takeIf { it >= 0 }?.let(Duration::ofMillis)
+            ?: properties.projectionTimeThreshold
         return (everyNRevisions > 0 && toRevision.value - fromRevision.value >= everyNRevisions) ||
             (!threshold.isZero && !threshold.isNegative && projectionTime >= threshold)
     }

@@ -211,6 +211,9 @@ event-store:
   named `event-store-snapshots` (`event-store.snapshot.cache-name`). Choose the provider with `spring.cache.type` and the
   matching dependency, for example Caffeine for a local cache, or Redis or Hazelcast to share snapshots between several
   instances of the service. `@EnableCaching` is applied automatically.
+- **Per class overrides**: The interval criteria can be overridden for a single state class with annotation arguments,
+  for example `@Snapshottable(everyNRevisions = 20, projectionTimeThresholdMs = 100)`. Arguments that are not set use the
+  values from `application.yml` (or the defaults), and 0 disables a criterion for that class.
 - **Serialization**: The state is stored as JSON using Jackson, so Kotlin data classes work without any extra code and the
   state does not need to be `Serializable`.
 - **Signature**: Each snapshot carries a hash of the structure of the state class (field names and types, recursively) and
