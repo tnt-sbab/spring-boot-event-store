@@ -21,12 +21,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.ApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
+import org.springframework.context.annotation.FilterType
 import org.springframework.context.annotation.Import
 import se.sbab.eventsourcing.service.ReflectiveRootStateProjector
 import se.sbab.eventsourcing.service.RootStateProjector
 
 @AutoConfiguration
-@ComponentScan("se.sbab.eventsourcing")
+@ComponentScan(
+    "se.sbab.eventsourcing",
+    excludeFilters = [ComponentScan.Filter(type = FilterType.ANNOTATION, classes = [AutoConfiguration::class])],
+)
 @Import(EventsourcingJpaConfiguration::class)
 class EventsourcingAutoConfiguration {
     @Bean

@@ -9,6 +9,30 @@
       "name": "publish-events",
       "type": "java.lang.Boolean",
       "description": "Publish events directly to the Kafka payload-topic instead using Kafka-connect. Usually configured in a Spring profile for local development."
+    },
+    {
+      "name": "event-store.snapshot.enabled",
+      "type": "java.lang.Boolean",
+      "defaultValue": false,
+      "description": "Enable snapshots of aggregates annotated with @Snapshottable. The snapshots are kept in the Spring cache selected with spring.cache.type, which can be local or distributed."
+    },
+    {
+      "name": "event-store.snapshot.cache-name",
+      "type": "java.lang.String",
+      "defaultValue": "event-store-snapshots",
+      "description": "Name of the cache that holds the snapshots."
+    },
+    {
+      "name": "event-store.snapshot.every-n-revisions",
+      "type": "java.lang.Integer",
+      "defaultValue": 100,
+      "description": "Store a snapshot when at least this many events have been projected since the previous snapshot. 0 disables this criterion."
+    },
+    {
+      "name": "event-store.snapshot.projection-time-threshold",
+      "type": "java.time.Duration",
+      "defaultValue": "200ms",
+      "description": "Store a snapshot when reading and projecting the state took at least this long. 0 disables this criterion."
     }
   ]
 }

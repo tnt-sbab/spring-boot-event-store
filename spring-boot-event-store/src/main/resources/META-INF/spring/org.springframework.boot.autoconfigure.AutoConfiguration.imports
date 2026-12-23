@@ -1,1 +1,2 @@
 se.sbab.eventsourcing.EventsourcingAutoConfiguration
+se.sbab.eventsourcing.snapshot.SnapshotAutoConfiguration

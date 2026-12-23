@@ -189,6 +189,40 @@ For each command:
 
 This gives predictable command flow while keeping domain logic in your own code.
 
+## Snapshots (optional)
+
+Aggregates with long event histories can be restored faster from a snapshot. Mark the state class with `@Snapshottable`
+and enable the feature:
+
+```kotlin
+@Snapshottable
+data class Account(val balance: Int = 0) : DomainState { /* ... */ }
+```
+
+```yaml
+event-store:
+  snapshot:
+    enabled: true
+    every-n-revisions: 100          # default: snapshot when 100 events have been projected since the last snapshot
+    projection-time-threshold: 200ms # default: or when reading and projecting the state took 200 ms. 0 disables a criterion
+```
+
+- **Cache provider**: Snapshots are stored in a standard [Spring cache](https://docs.spring.io/spring-boot/reference/io/caching.html)
+  named `event-store-snapshots` (`event-store.snapshot.cache-name`). Choose the provider with `spring.cache.type` and the
+  matching dependency, for example Caffeine for a local cache, or Redis or Hazelcast to share snapshots between several
+  instances of the service. `@EnableCaching` is applied automatically.
+- **Serialization**: The state is stored as JSON using Jackson, so Kotlin data classes work without any extra code and the
+  state does not need to be `Serializable`.
+- **Signature**: Each snapshot carries a hash of the structure of the state class (field names and types, recursively) and
+  `@Snapshottable(version)`. If the class has changed since the snapshot was written, for example after a deployment of a
+  new version, the snapshot is discarded and the state is rebuilt from the events. Increase `version` when the meaning of
+  the state changes without a structural change.
+- **Reads**: The state is built from the cached snapshot plus the events with a higher revision, or from all events if
+  there is no valid snapshot. This applies to both `CommandService` and `DomainStateRepository`.
+
+Snapshots are only a performance optimization: events remain the source of truth, and a missing, evicted or unreadable
+snapshot is never an error. Events must not be deleted or rewritten, since existing snapshots would then be stale.
+
 ## Automatic upcasting (key differentiator)
 
 As event schemas evolve, old events remain usable.

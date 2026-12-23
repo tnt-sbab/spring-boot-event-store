@@ -2,10 +2,12 @@ package se.sbab.es.demo.app.one.aggregate
 
 import se.sbab.eventsourcing.DomainState
 import se.sbab.eventsourcing.Event
+import se.sbab.eventsourcing.snapshot.Snapshottable
 import se.sbab.event.AccountOpenedEvent
 import se.sbab.event.MoneyDepositedEvent
 import se.sbab.event.MoneyWithdrawnEvent
 
+@Snapshottable
 data class Account(val balance: Int = 0) : DomainState {
     constructor(event: AccountOpenedEvent) : this()
 

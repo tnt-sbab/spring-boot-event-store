@@ -26,6 +26,8 @@ import se.sbab.eventsourcing.Event
 import se.sbab.eventsourcing.repository.EventEntity
 import se.sbab.eventsourcing.repository.EventRepository
 import se.sbab.eventsourcing.repository.Revision
+import se.sbab.eventsourcing.snapshot.SnapshotService
+import java.time.Duration
 import java.util.UUID
 
 interface EventStoreService {
@@ -47,6 +49,7 @@ class EventStoreServiceImpl(
     private val projector: DomainStateProjector,
     private val serDeService: SerDeService,
     private val eventRepositoryService: EventRepositoryService,
+    private val snapshotService: SnapshotService? = null,
 ) : EventStoreService {
     companion object {
         const val REVISION_HEADER_NAME = "revision"
@@ -67,12 +70,16 @@ class EventStoreServiceImpl(
 
     @Timed(value = "event_store_read_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
     override fun getState(id: AggregateId): Pair<Revision, DomainState?> {
-        val eventEntityList = repository.findAllByAggregateIdOrderByRevision(id.get())
-        if (eventEntityList.isEmpty()) {
-            return Pair(Revision(), null)
+        val snapshot = snapshotService?.load(id)
+        val startRevision = snapshot?.revision ?: Revision()
+        val startedAt = System.nanoTime()
+        val result = getState(id, startRevision, snapshot?.state)
+        val (revision, state) = result
+        if (snapshotService != null && state != null && revision != startRevision) {
+            val projectionTime = Duration.ofNanos(System.nanoTime() - startedAt)
+            snapshotService.storeIfNeeded(id, startRevision, revision, state, projectionTime)
         }
-        val events = serDeService.deserialize(eventEntityList)
-        return Pair(getRevision(eventEntityList), projector.currentState(events))
+        return result
     }
 
     @Timed(value = "event_store_read_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])

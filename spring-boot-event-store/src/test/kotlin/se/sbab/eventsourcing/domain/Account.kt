@@ -7,7 +7,9 @@ import se.sbab.event.MoneyDepositedEvent
 import se.sbab.event.MoneyWithdrawnEvent
 import se.sbab.eventsourcing.DomainState
 import se.sbab.eventsourcing.Event
+import se.sbab.eventsourcing.snapshot.Snapshottable
 
+@Snapshottable
 data class Account(
     val id: AccountId,
     val balance: Int = 0,
