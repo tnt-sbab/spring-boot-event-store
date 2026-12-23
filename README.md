@@ -22,6 +22,7 @@ Many teams like Event Sourcing in theory, but avoid it because of framework comp
 - Projections and projection rebuilding
 - Eventual consistency support via `revision`
 - Idempotency and optimistic concurrency behavior
+- Optional snapshots of aggregate state in a local or distributed Spring cache, selected per aggregate with `@Snapshottable`
 - Schema evolution with Avro + Schema Registry
 - Operational visibility through event history APIs and JSON event reads
 
