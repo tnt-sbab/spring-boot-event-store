@@ -17,6 +17,7 @@
 package se.sbab.eventsourcing.service
 
 import io.micrometer.core.annotation.Timed
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
@@ -51,6 +52,8 @@ class EventStoreServiceImpl(
     private val eventRepositoryService: EventRepositoryService,
     private val snapshotService: SnapshotService? = null,
 ) : EventStoreService {
+    private val logger = LoggerFactory.getLogger(javaClass) // TEMP
+
     companion object {
         const val REVISION_HEADER_NAME = "revision"
         const val AGGREGATE_ID_HEADER_NAME = "aggregate-id"
@@ -71,6 +74,7 @@ class EventStoreServiceImpl(
     @Timed(value = "event_store_read_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
     override fun getState(id: AggregateId): Pair<Revision, DomainState?> {
         val snapshot = snapshotService?.load(id)
+        if (snapshotService != null && snapshot == null) logger.debug("No snapshot of {}, reading all events", id)
         val startRevision = snapshot?.revision ?: Revision()
         val startedAt = System.nanoTime()
         val result = getState(id, startRevision, snapshot?.state)

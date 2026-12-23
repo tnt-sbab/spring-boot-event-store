@@ -85,6 +85,7 @@ class CacheSnapshotService(
                 cache.evict(id.get().toString())
                 return null
             }
+            logger.debug("Snapshot of {} fetched from cache at revision {}", id, envelope.revision)
             Snapshot(Revision(envelope.revision), mapper.treeToValue(envelope.state, type) as DomainState)
         } catch (e: Exception) {
             logger.warn("Could not read the snapshot of {}. The state will be rebuilt from the events.", id, e)
@@ -101,7 +102,17 @@ class CacheSnapshotService(
         projectionTime: Duration,
     ) {
         val type = state::class.java
-        if (!isSnapshottable(type) || !isSnapshotDue(type, fromRevision, toRevision, projectionTime)) return
+        if (!isSnapshottable(type)) return
+        val due = isSnapshotDue(type, fromRevision, toRevision, projectionTime)
+        logger.debug(
+            "Snapshot of {} due={} (revisions {}..{}, projection time {} ms)",
+            id,
+            due,
+            fromRevision,
+            toRevision,
+            projectionTime.toMillis(),
+        )
+        if (!due) return
         try {
             val envelope = Envelope(type.name, SnapshotSignature.of(type), toRevision.value, mapper.valueToTree(state))
             cache.put(id.get().toString(), mapper.writeValueAsString(envelope))
