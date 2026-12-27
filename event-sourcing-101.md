@@ -252,7 +252,8 @@ spring:
         registry:
           url: http://localhost:8081
       auto.register.schemas: true
-events-payload-topic: account-events
+event-store:
+  payload-topic: account-events
 ```
 
 For local development without Kafka infrastructure, you can use:

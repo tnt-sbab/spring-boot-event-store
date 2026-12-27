@@ -35,7 +35,7 @@ import se.sbab.eventsourcing.repository.Revision
 @ConditionalOnClass(KafkaTemplate::class)
 class EventPublisherService(
     private val byteArrayKafkaTemplate: KafkaTemplate<String, ByteArray>,
-    @Value("\${events-payload-topic}") private val eventsTopic: String,
+    @Value("\${event-store.payload-topic}") private val eventsTopic: String,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 

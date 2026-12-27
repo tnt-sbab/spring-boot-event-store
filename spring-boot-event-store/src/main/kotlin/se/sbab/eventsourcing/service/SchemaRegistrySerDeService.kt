@@ -28,7 +28,7 @@ import se.sbab.eventsourcing.Event
 class SchemaRegistrySerDeService(
     private val serializer: KafkaAvroSerializer,
     private val deserializer: KafkaAvroDeserializer,
-    @Value("\${events-payload-topic}") private val topic: String,
+    @Value("\${event-store.payload-topic}") private val topic: String,
 ) : SerDeService {
     override fun serialize(record: Event): ByteArray = serializer.serialize(topic, record)
 

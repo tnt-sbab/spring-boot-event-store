@@ -48,12 +48,11 @@ spring:
       enabled: true
       path: /h2-console
 
-events-payload-topic: account-events
-
-# Snapshots of aggregates annotated with @Snapshottable (Account) are kept in the Spring cache. Without a cache library on
-# the classpath this is a local in-memory cache. Add for example spring-boot-starter-data-redis and set
-# spring.cache.type=redis to share the snapshots between multiple instances of this service.
 event-store:
+  payload-topic: account-events
+  # Snapshots of aggregates annotated with @Snapshottable (Account) are kept in the Spring cache. Without a cache library on
+  # the classpath this is a local in-memory cache. Add for example spring-boot-starter-data-redis and set
+  # spring.cache.type=redis to share the snapshots between multiple instances of this service.
   snapshot:
     enabled: true
     every-n-revisions: 100

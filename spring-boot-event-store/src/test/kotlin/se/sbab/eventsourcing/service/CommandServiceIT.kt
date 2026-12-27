@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit
         "spring.kafka.properties.schema.registry.url=mock://localhost:8081", // mock:// prefix creates a mocked schema registry
         "spring.kafka.properties.auto.register.schemas=true",
         "spring.jpa.properties.hibernate.jdbc.batch_size=20",
-        "events-payload-topic=account-events",
+        "event-store.payload-topic=account-events",
         "logging.level.org.hibernate.engine.jdbc.spi.SqlExceptionHelper=OFF",
         "logging.level.org.hibernate.engine.jdbc.batch.internal.AbstractBatchImpl=WARN",
     ],

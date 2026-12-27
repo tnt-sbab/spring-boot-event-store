@@ -1,7 +1,7 @@
 {
   "properties": [
     {
-      "name": "events-payload-topic",
+      "name": "event-store.payload-topic",
       "type": "java.lang.String",
       "description": "Topic name (using topic record name strategy) for Avro schema registry serializer and deserializer."
     },

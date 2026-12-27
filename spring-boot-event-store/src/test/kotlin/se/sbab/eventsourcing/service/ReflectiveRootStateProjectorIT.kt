@@ -13,7 +13,7 @@ import java.time.Instant
     properties = [
         "spring.kafka.properties.schema.registry.url=mock://localhost:8081", // mock:// prefix creates a mocked schema registry
         "spring.kafka.properties.auto.register.schemas=true",
-        "events-payload-topic=account-events",
+        "event-store.payload-topic=account-events",
     ],
 )
 class ReflectiveRootStateProjectorIT {
