@@ -21,10 +21,14 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.CrudRepository
 
 interface SequenceRepository : CrudRepository<SequenceEntity, String> {
+    /**
+     * Locks the row of the sequence until the end of the transaction. Returns the number of updated rows, which is
+     * zero if there is no sequence with the [name].
+     */
     @Modifying
-    @Query("update SEQUENCES set lastUsedSeqNum = lastUsedSeqNum + :numberOfSequenceValues where name = 'EVENTID'")
-    fun incrementBy(numberOfSequenceValues: Long)
+    @Query("update SEQUENCES set lastUsedSeqNum = lastUsedSeqNum + :numberOfSequenceValues where name = :name")
+    fun incrementBy(name: String, numberOfSequenceValues: Long): Int
 
-    @Query("select lastUsedSeqNum from SEQUENCES where name = 'EVENTID'")
-    fun getLastUsedSeq(): Long
+    @Query("select lastUsedSeqNum from SEQUENCES where name = :name")
+    fun getLastUsedSeq(name: String): Long
 }

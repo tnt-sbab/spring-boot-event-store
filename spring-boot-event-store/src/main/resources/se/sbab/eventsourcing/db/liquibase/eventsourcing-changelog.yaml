@@ -84,3 +84,42 @@ databaseChangeLog:
             replaceIfExists: true
             selectQuery: SELECT ID, raw_to_uuid(AGGREGATE_ID) AS AGGREGATE_ID, REVISION, OCCURRED_AT, UTL_RAW.CAST_TO_BINARY_INTEGER(DBMS_LOB.SUBSTR(PAYLOAD, 4, 2)) AS SCHEMA_ID, PAYLOAD FROM EVENTS
             viewName: EVENTS_VIEW
+  - changeSet:
+      id: eventsourcing-partitions
+      author: pknu
+      comment: >
+        Event ids are unique per partition instead of globally. Existing events belong to partition 0, which is the only
+        partition when event-store.partitions is not set. Each partition has its own sequence named EVENTID_<partition>,
+        so the existing sequence is the one of partition 0.
+      changes:
+        - addColumn:
+            tableName: EVENTS
+            columns:
+              - column:
+                  name: partition_id
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        - dropPrimaryKey:
+            tableName: EVENTS
+        - addPrimaryKey:
+            tableName: EVENTS
+            columnNames: id, partition_id
+            constraintName: events_pk
+        - update:
+            tableName: SEQUENCES
+            columns:
+              - column:
+                  name: name
+                  value: EVENTID_0
+            where: name = 'EVENTID'
+  - changeSet:
+      id: eventsourcing-partitions-view
+      author: pknu
+      dbms: oracle
+      changes:
+        - createView:
+            replaceIfExists: true
+            selectQuery: SELECT ID, PARTITION_ID, raw_to_uuid(AGGREGATE_ID) AS AGGREGATE_ID, REVISION, OCCURRED_AT, UTL_RAW.CAST_TO_BINARY_INTEGER(DBMS_LOB.SUBSTR(PAYLOAD, 4, 2)) AS SCHEMA_ID, PAYLOAD FROM EVENTS
+            viewName: EVENTS_VIEW

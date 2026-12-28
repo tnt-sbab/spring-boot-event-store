@@ -20,16 +20,25 @@ import jakarta.persistence.Column
 import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
+import jakarta.persistence.IdClass
 import jakarta.persistence.Lob
 import org.springframework.data.annotation.Immutable
 import java.time.OffsetDateTime
 import java.util.UUID
 
+/**
+ * @property id Sequence number that is unique within the partition, but not between partitions.
+ * @property partitionId The partition of the aggregate, see [se.sbab.eventsourcing.partition.PartitionResolver].
+ */
 @Entity(name = "EVENTS")
+@IdClass(EventId::class)
 @Immutable
 data class EventEntity(
     @Id
     val id: Long = 0,
+
+    @Id
+    val partitionId: Int,
 
     @Column(nullable = false)
     val aggregateId: UUID,

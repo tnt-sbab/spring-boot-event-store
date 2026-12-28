@@ -21,7 +21,9 @@ import org.springframework.data.repository.CrudRepository
 import java.time.Instant
 import java.util.UUID
 
-interface EventRepository : CrudRepository<EventEntity, Long> {
+interface EventRepository : CrudRepository<EventEntity, EventId> {
+    fun existsBy(): Boolean
+
     fun findAllByAggregateIdOrderByRevision(aggregateId: UUID): List<EventEntity>
 
     @Query("select e from EVENTS e where e.aggregateId = :aggregateId and e.revision > :revision order by e.revision")

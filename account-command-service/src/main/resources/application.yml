@@ -50,6 +50,11 @@ spring:
 
 event-store:
   payload-topic: account-events
+  # Each partition has its own sequence of event ids, so aggregates in different partitions can be written concurrently.
+  # The partition of an aggregate is calculated like the Kafka producer does it with the aggregate id as record key, so use
+  # the same number as the number of partitions of the payload topic. The number is fixed when the first event is stored,
+  # changing it later requires a manual migration.
+  partitions: 1
   # Snapshots of aggregates annotated with @Snapshottable (Account) are kept in the Spring cache. Without a cache library on
   # the classpath this is a local in-memory cache. Add for example spring-boot-starter-data-redis and set
   # spring.cache.type=redis to share the snapshots between multiple instances of this service.

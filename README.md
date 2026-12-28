@@ -234,6 +234,36 @@ event-store:
 Snapshots are only a performance optimization: events remain the source of truth, and a missing, evicted or unreadable
 snapshot is never an error. Events must not be deleted or rewritten, since existing snapshots would then be stale.
 
+## Partitions (optional)
+
+Every event gets an id from a sequence in the `SEQUENCES` table, and the sequence row is locked until the transaction
+commits. With a single sequence, all writes of the event store are serialized on that row. Partitions give each group of
+aggregates a sequence of its own, so commands for aggregates in different partitions are written concurrently:
+
+```yaml
+event-store:
+  partitions: 8 # default: 1
+```
+
+- **Partition of an aggregate**: Calculated from the aggregate id exactly like the default partitioner of the Kafka
+  producer does for a record with the aggregate id as key (`murmur2(utf8(uuid)) & 0x7fffffff % partitions`). With the same
+  number of partitions in the event store and in the payload topic, the events of an aggregate end up in the Kafka partition
+  with the same number as the event store partition.
+- **Schema**: `EVENTS` has the primary key (`ID`, `PARTITION_ID`), so `ID` is only unique within a partition. `SEQUENCES`
+  has one row per partition, named `EVENTID_0`, `EVENTID_1` and so on, which is what lets transactions for different
+  partitions fetch their ids without waiting for each other. The unique constraint on `AGGREGATE_ID` and `REVISION` is
+  unchanged.
+- **Fixed after the first events**: The sequences are created when the application starts the first time, while the event
+  store is empty. After that the number of partitions can not be changed without a manual migration, since the partition of
+  an aggregate depends on it. The application fails to start if `event-store.partitions` does not match the partitions of an
+  event store that contains events.
+- **Existing applications**: The Liquibase changelog adds `PARTITION_ID` with the default value 0 and renames the existing
+  `EVENTID` sequence to `EVENTID_0`, so existing events and the existing sequence belong to partition 0. An existing
+  application works unchanged with the default of one partition.
+- **Kafka Connect**: The JDBC source connector in `account-events-oracle-connector.json` uses `ID` as its incrementing column,
+  which is only correct for one partition. With more partitions, run one connector per partition that selects
+  `WHERE PARTITION_ID = n`. Publishing directly with `publish-events: true` is not affected.
+
 ## Automatic upcasting (key differentiator)
 
 As event schemas evolve, old events remain usable.

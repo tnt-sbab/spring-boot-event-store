@@ -19,10 +19,15 @@ package se.sbab.eventsourcing.service
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import se.sbab.eventsourcing.repository.EventIdSequence
 import se.sbab.eventsourcing.repository.SequenceRepository
 
 interface SequenceRepositoryService {
-    fun fetchSequenceValues(numberOfSequenceValues: Int): List<Long>
+    /**
+     * Fetches sequence values from the sequence of [partitionId]. Each partition has its own sequence, so transactions
+     * that fetch values for different partitions do not wait for each other.
+     */
+    fun fetchSequenceValues(partitionId: Int, numberOfSequenceValues: Int): List<Long>
 }
 
 @Service
@@ -31,9 +36,11 @@ class SequenceRepositoryServiceImpl(
 ) : SequenceRepositoryService {
     // New sequence values should only be fetched inside already running transactions
     @Transactional(propagation = Propagation.MANDATORY)
-    override fun fetchSequenceValues(numberOfSequenceValues: Int): List<Long> {
-        sequenceRepository.incrementBy(numberOfSequenceValues.toLong())
-        val lastSequenceNumber = sequenceRepository.getLastUsedSeq()
+    override fun fetchSequenceValues(partitionId: Int, numberOfSequenceValues: Int): List<Long> {
+        val sequenceName = EventIdSequence.nameOf(partitionId)
+        val updatedRows = sequenceRepository.incrementBy(sequenceName, numberOfSequenceValues.toLong())
+        check(updatedRows == 1) { "There is no sequence named $sequenceName in the SEQUENCES table" }
+        val lastSequenceNumber = sequenceRepository.getLastUsedSeq(sequenceName)
         val firstSequenceNumber = lastSequenceNumber - numberOfSequenceValues + 1
         return (firstSequenceNumber..lastSequenceNumber).toList()
     }

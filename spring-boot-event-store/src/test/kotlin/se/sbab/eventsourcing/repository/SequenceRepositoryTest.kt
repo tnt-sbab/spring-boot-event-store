@@ -18,17 +18,30 @@ class SequenceRepositoryTest {
 
     @BeforeEach
     fun init() {
-        sequenceRepository.save(SequenceEntity("EVENTID", LAST_USED_SEQ))
+        sequenceRepository.save(SequenceEntity("EVENTID_0", LAST_USED_SEQ))
+        sequenceRepository.save(SequenceEntity("EVENTID_1", LAST_USED_SEQ * 2))
     }
 
     @Test
     fun `get an increasing number of sequences from the sequence repository`() {
         var lastUsedSeq = LAST_USED_SEQ
         for (numOfSequenceValuesToFetch in 1..10) {
-            sequenceRepository.incrementBy(numOfSequenceValuesToFetch.toLong())
-            val myLastId = sequenceRepository.getLastUsedSeq()
+            sequenceRepository.incrementBy("EVENTID_0", numOfSequenceValuesToFetch.toLong())
+            val myLastId = sequenceRepository.getLastUsedSeq("EVENTID_0")
             assertEquals(lastUsedSeq + numOfSequenceValuesToFetch, myLastId)
             lastUsedSeq += numOfSequenceValuesToFetch
         }
+    }
+
+    @Test
+    fun `incrementing one sequence does not change another sequence`() {
+        assertEquals(1, sequenceRepository.incrementBy("EVENTID_0", 5))
+        assertEquals(LAST_USED_SEQ + 5, sequenceRepository.getLastUsedSeq("EVENTID_0"))
+        assertEquals(LAST_USED_SEQ * 2, sequenceRepository.getLastUsedSeq("EVENTID_1"))
+    }
+
+    @Test
+    fun `incrementing a sequence that does not exist updates nothing`() {
+        assertEquals(0, sequenceRepository.incrementBy("EVENTID_99", 5))
     }
 }

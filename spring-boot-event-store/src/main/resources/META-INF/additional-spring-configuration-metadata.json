@@ -6,6 +6,12 @@
       "description": "Topic name (using topic record name strategy) for Avro schema registry serializer and deserializer."
     },
     {
+      "name": "event-store.partitions",
+      "type": "java.lang.Integer",
+      "defaultValue": 1,
+      "description": "Number of partitions of the event store. Each partition has its own sequence of event ids, so events of aggregates in different partitions can be written concurrently without waiting for each other. The partition of an aggregate is calculated like the default partitioner of the Kafka producer does it with the aggregate id as key. The number is set the first time the application starts and can not be changed when events are stored without a manual migration."
+    },
+    {
       "name": "publish-events",
       "type": "java.lang.Boolean",
       "description": "Publish events directly to the Kafka payload-topic instead using Kafka-connect. Usually configured in a Spring profile for local development."

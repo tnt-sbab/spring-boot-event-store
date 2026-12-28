@@ -46,8 +46,10 @@ class EventRepositoryServiceImpl(
         repository.saveAll(entitiesWithIds)
     }
 
+    // All entities belong to the same aggregate and therefore to the same partition
     private fun assignSequenceNumbers(entities: List<EventEntity>): List<EventEntity> {
-        val sequences = sequenceRepositoryService.fetchSequenceValues(entities.size)
+        val partitionId = entities.firstOrNull()?.partitionId ?: return entities
+        val sequences = sequenceRepositoryService.fetchSequenceValues(partitionId, entities.size)
         return sequences.zip(entities).map { (sequence, entity) ->
             entity.copy(id = sequence)
         }

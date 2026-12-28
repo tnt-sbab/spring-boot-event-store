@@ -24,6 +24,7 @@ import org.springframework.web.context.request.ServletRequestAttributes
 import se.sbab.eventsourcing.AggregateId
 import se.sbab.eventsourcing.DomainState
 import se.sbab.eventsourcing.Event
+import se.sbab.eventsourcing.partition.PartitionResolver
 import se.sbab.eventsourcing.repository.EventEntity
 import se.sbab.eventsourcing.repository.EventRepository
 import se.sbab.eventsourcing.repository.Revision
@@ -50,6 +51,7 @@ class EventStoreServiceImpl(
     private val projector: DomainStateProjector,
     private val serDeService: SerDeService,
     private val eventRepositoryService: EventRepositoryService,
+    private val partitionResolver: PartitionResolver,
     private val snapshotService: SnapshotService? = null,
 ) : EventStoreService {
     private val logger = LoggerFactory.getLogger(javaClass) // TEMP
@@ -101,6 +103,7 @@ class EventStoreServiceImpl(
     private fun getRevision(events: List<EventEntity>) = events.last().revision
 
     private fun convert(aggregateId: UUID, updatedFrom: Revision, event: Event) = EventEntity(
+        partitionId = partitionResolver.partitionFor(aggregateId),
         aggregateId = aggregateId,
         revision = updatedFrom.next(),
         payload = serDeService.serialize(event),
