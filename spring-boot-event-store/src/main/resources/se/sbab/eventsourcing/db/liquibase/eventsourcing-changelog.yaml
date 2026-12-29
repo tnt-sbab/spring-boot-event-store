@@ -105,7 +105,7 @@ databaseChangeLog:
             tableName: EVENTS
         - addPrimaryKey:
             tableName: EVENTS
-            columnNames: id, partition_id
+            columnNames: partition_id, id
             constraintName: events_pk
         - update:
             tableName: SEQUENCES
