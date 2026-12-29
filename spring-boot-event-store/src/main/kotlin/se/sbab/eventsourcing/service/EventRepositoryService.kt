@@ -17,13 +17,13 @@
 package se.sbab.eventsourcing.service
 
 import io.micrometer.core.annotation.Timed
+import jakarta.persistence.EntityManager
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import se.sbab.eventsourcing.Event
 import se.sbab.eventsourcing.repository.EventEntity
-import se.sbab.eventsourcing.repository.EventRepository
 
 interface EventRepositoryService {
     fun saveAll(events: List<Event>, entities: List<EventEntity>)
@@ -31,7 +31,7 @@ interface EventRepositoryService {
 
 @Service
 class EventRepositoryServiceImpl(
-    private val repository: EventRepository,
+    private val entityManager: EntityManager,
     private val sequenceRepositoryService: SequenceRepositoryService,
     private val applicationEventPublisher: ApplicationEventPublisher,
 ) : EventRepositoryService {
@@ -43,7 +43,7 @@ class EventRepositoryServiceImpl(
             applicationEventPublisher.publishEvent(event)
             applicationEventPublisher.publishEvent(entity)
         }
-        repository.saveAll(entitiesWithIds)
+        entitiesWithIds.forEach(entityManager::persist)
     }
 
     // All entities belong to the same aggregate and therefore to the same partition
