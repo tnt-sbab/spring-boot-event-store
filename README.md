@@ -4,7 +4,7 @@
 ![Java 21](https://img.shields.io/badge/Java-21-orange.svg)
 ![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-brightgreen.svg)
 
-Use Event Sourcing in normal Spring Boot applications without learning a heavy framework abstraction.
+Use Event Sourcing in normal Spring Boot applications without learning a heavy framework abstraction, and without giving up performance or scalability.
 
 This project focuses on a simple programming model:
 
@@ -12,6 +12,21 @@ This project focuses on a simple programming model:
 - Avro event schemas
 - A few framework interfaces
 - Production-ready plumbing handled for you
+
+Simple does not mean slow. The event store is built to be fast and to scale out:
+
+- **Cheap writes**: one short transaction per command. The ids for all events of a command come from a single sequence
+  update, and there are no distributed locks, only optimistic concurrency on aggregate id + `revision`
+- **Writes that scale with [partitions](#partitions-optional)**: each group of aggregates gets an id sequence of its own, so
+  commands for aggregates in different partitions are written concurrently instead of queueing on one row. The
+  partition of an aggregate is calculated like Kafka does it, so it can match the Kafka partition of its events
+- **Fast reads with [snapshots](#snapshots-optional)**: a long-lived aggregate is restored from a snapshot plus the newer
+  events instead of its whole history. The snapshots can live in Redis or Hazelcast and be shared by all instances
+- **Cheap conflict retries**: when two commands collide, only the events that are new since the first read are loaded
+  before your handler runs again
+- **Scale out by adding instances**: instances coordinate only through the database, and the framework works in both
+  Spring MVC and Spring WebFlux applications
+- **Independent read side**: CQRS with Kafka keeps queries away from the event store, so the read side scales on its own
 
 The result is a practical path to Event Sourcing and CQRS that keeps complexity in check!
 
