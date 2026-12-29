@@ -27,9 +27,16 @@ import java.security.MessageDigest
  * Computes a hash of the structure of a class: the names and generic types of all instance fields, recursively for
  * application types, plus the [Snapshottable.version]. It plays the same role as a serialVersionUID but is derived
  * automatically, so a changed aggregate class never matches a snapshot written by an older version of the code.
+ * The signature of a class cannot change at runtime, so it is computed once per class.
  */
 object SnapshotSignature {
-    fun of(type: Class<*>): String {
+    private val signatures = object : ClassValue<String>() {
+        override fun computeValue(type: Class<*>) = compute(type)
+    }
+
+    fun of(type: Class<*>): String = signatures.get(type)
+
+    private fun compute(type: Class<*>): String {
         val description = StringBuilder()
         describe(type, description, mutableSetOf())
         description.append("version=").append(type.getAnnotation(Snapshottable::class.java)?.version ?: 0)

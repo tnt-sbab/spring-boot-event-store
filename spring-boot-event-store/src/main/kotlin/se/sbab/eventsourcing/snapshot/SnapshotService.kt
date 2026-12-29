@@ -75,21 +75,28 @@ class CacheSnapshotService(
         val state: JsonNode,
     )
 
+    // Snapshots are an optimization, so a failing cache must never fail the caller. All cache access is best-effort.
     override fun load(id: AggregateId): Snapshot? {
-        val json = cache.get(id.get().toString(), String::class.java) ?: return null
+        val key = id.get().toString()
+        val json = try {
+            cache.get(key, String::class.java)
+        } catch (e: Exception) {
+            logger.warn("Could not read the snapshot of {} from the cache. The state will be rebuilt from the events.", id, e)
+            return null
+        } ?: return null
         return try {
             val envelope = mapper.readValue(json, Envelope::class.java)
             val type = Class.forName(envelope.aggregateClass, true, Thread.currentThread().contextClassLoader)
             if (!isSnapshottable(type) || SnapshotSignature.of(type) != envelope.signature) {
                 logger.debug("Ignoring snapshot of {} since the aggregate class has changed", id)
-                cache.evict(id.get().toString())
+                evictQuietly(id, key)
                 return null
             }
             logger.debug("Snapshot of {} fetched from cache at revision {}", id, envelope.revision)
             Snapshot(Revision(envelope.revision), mapper.treeToValue(envelope.state, type) as DomainState)
         } catch (e: Exception) {
             logger.warn("Could not read the snapshot of {}. The state will be rebuilt from the events.", id, e)
-            cache.evict(id.get().toString())
+            evictQuietly(id, key)
             null
         }
     }
@@ -118,6 +125,14 @@ class CacheSnapshotService(
             cache.put(id.get().toString(), mapper.writeValueAsString(envelope))
         } catch (e: Exception) {
             logger.warn("Could not store a snapshot of {}.", id, e)
+        }
+    }
+
+    private fun evictQuietly(id: AggregateId, key: String) {
+        try {
+            cache.evict(key)
+        } catch (e: Exception) {
+            logger.warn("Could not evict the snapshot of {} from the cache.", id, e)
         }
     }
 

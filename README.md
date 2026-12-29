@@ -377,7 +377,9 @@ event-store:
   there is no valid snapshot. This applies to both `CommandService` and `DomainStateRepository`.
 
 Snapshots are only a performance optimization: events remain the source of truth, and a missing, evicted or unreadable
-snapshot is never an error. Events must not be deleted or rewritten, since existing snapshots would then be stale.
+snapshot is never an error. All cache operations (read, write and eviction) are best-effort: if the cache is unavailable,
+for example during a Redis outage, the failure is logged and the state is rebuilt from the events, so an outage affects
+performance but not availability. Events must not be deleted or rewritten, since existing snapshots would then be stale.
 
 ## Partitions (optional)
 
