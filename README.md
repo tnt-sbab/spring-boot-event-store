@@ -170,22 +170,9 @@ The state of an aggregate is never stored as such. It is rebuilt by replaying it
 initial state through the `RootStateProjector`, and every later event moves the state forward through
 `DomainState.onEvent`. A command handler decides against that current state and answers with a new event.
 
-```mermaid
-flowchart TB
-    subgraph replay["1. Rebuild the current state by replaying the events"]
-        direction LR
-        E1(["Event 1"]) --> RSP["RootStateProjector"]
-        RSP --> S1["State 1<br/><i>initial state</i>"]
-        S1 -->|"Event 2<br/>onEvent"| S2["State 2<br/><i>next state</i>"]
-        S2 -->|"Event 3<br/>onEvent"| CS["Current state"]
-    end
-    subgraph handle["2. Handle a command"]
-        direction LR
-        C(["Command"]) --> CH["CommandHandler<br/>apply(command)"]
-        CH -->|"new Event"| NCS["New current state"]
-    end
-    replay -->|"current state"| handle
-```
+<p align="center">
+  <img src="doc/model.svg" width="70%" alt="Events are replayed through the RootStateProjector and onEvent to rebuild the current state, which the CommandHandler uses to turn a command into a new event and a new current state">
+</p>
 
 ## What it looks like in code
 
