@@ -47,6 +47,30 @@ Many teams like Event Sourcing in theory, but avoid it because of framework comp
 | [Partitions](#partitions-optional) (optional) | An id sequence per partition, so writes to different aggregates do not queue on one row |
 | Operational visibility | Event history through `EventsService`, events as JSON, and Micrometer timers for reads, saves and commands |
 
+## Architecture at a glance
+
+<p align="center">
+  <img src="doc/framework.svg" width="70%" alt="Commands enter the Spring Boot Event Store, which keeps the events in partitions, publishes them through Kafka Connect to Kafka, where relational, graph and search read models are built">
+</p>
+
+The framework is a library inside your own command-side Spring Boot service, not a separate server to operate:
+
+1. **Commands in.** A controller or listener in your service hands a command to `CommandService`. The domain state,
+   the commands and the events are your own classes, and the events are Avro generated records.
+2. **Inside the event store.** The framework rebuilds the current state (from an optional [snapshot](#snapshots-optional)
+   plus the newer events), runs your command handler and saves the resulting events in one transaction. Avro and the
+   Schema Registry serialize the events and upcast old ones to the current schema. With
+   [partitions](#partitions-optional) the events are spread over several id sequences (four in the picture, which is
+   `event-store.partitions: 4`), so writes to different partitions do not wait for each other.
+3. **Out to Kafka.** The `EVENTS` table is the source of truth. Kafka Connect reads the new rows and produces them to
+   the Kafka topic, with the aggregate id as key and the `revision` as header. During local development the framework
+   can publish directly instead, see [Decide how events reach Kafka](#4-decide-how-events-reach-kafka).
+4. **Read models.** Consumers of the topic build the query models they need, independently of each other and of the
+   write side: for example a relational model for business queries (the demo query service does this and exposes it
+   with GraphQL), a graph for relationships, or a search index for full-text search. A read model can be rebuilt by
+   replaying the events, and the `revision` tells it, and its callers, how far it has come, see
+   [Eventual consistency with `revision`](#eventual-consistency-with-revision).
+
 ## The core promise
 
 **Event Sourcing without a framework tax.**
