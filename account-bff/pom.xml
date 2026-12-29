@@ -83,7 +83,7 @@
 			<groupId>org.wiremock.integrations</groupId>
 			<artifactId>wiremock-spring-boot</artifactId>
 			<scope>test</scope>
-            <version>4.4.3</version>
+            <version>4.4.6</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
