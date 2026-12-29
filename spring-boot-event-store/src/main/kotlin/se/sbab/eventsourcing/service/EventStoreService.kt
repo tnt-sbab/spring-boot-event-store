@@ -19,8 +19,6 @@ package se.sbab.eventsourcing.service
 import io.micrometer.core.annotation.Timed
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
-import org.springframework.web.context.request.RequestContextHolder
-import org.springframework.web.context.request.ServletRequestAttributes
 import se.sbab.eventsourcing.AggregateId
 import se.sbab.eventsourcing.DomainState
 import se.sbab.eventsourcing.Event
@@ -29,6 +27,7 @@ import se.sbab.eventsourcing.repository.EventEntity
 import se.sbab.eventsourcing.repository.EventRepository
 import se.sbab.eventsourcing.repository.Revision
 import se.sbab.eventsourcing.snapshot.SnapshotService
+import se.sbab.eventsourcing.web.RevisionResponseHeaders
 import java.time.Duration
 import java.util.UUID
 
@@ -53,13 +52,9 @@ class EventStoreServiceImpl(
     private val eventRepositoryService: EventRepositoryService,
     private val partitionResolver: PartitionResolver,
     private val snapshotService: SnapshotService? = null,
+    private val revisionResponseHeaders: RevisionResponseHeaders? = null,
 ) : EventStoreService {
     private val logger = LoggerFactory.getLogger(javaClass) // TEMP
-
-    companion object {
-        const val REVISION_HEADER_NAME = "revision"
-        const val AGGREGATE_ID_HEADER_NAME = "aggregate-id"
-    }
 
     @Timed(value = "event_store_save_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
     override fun save(id: AggregateId, updatedFrom: Revision, events: List<Event>) {
@@ -70,7 +65,7 @@ class EventStoreServiceImpl(
             eventEntity
         }
         eventRepositoryService.saveAll(events, entities)
-        addResponseHeaders(id.get(), revision)
+        revisionResponseHeaders?.add(id.get(), revision)
     }
 
     @Timed(value = "event_store_read_aggregate", percentiles = [0.1, 0.5, 0.75, 0.9, 0.95, 0.99])
@@ -108,11 +103,4 @@ class EventStoreServiceImpl(
         revision = updatedFrom.next(),
         payload = serDeService.serialize(event),
     )
-
-    private fun addResponseHeaders(aggregateId: UUID, revision: Revision) {
-        (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.response?.let { response ->
-            response.setHeader(AGGREGATE_ID_HEADER_NAME, aggregateId.toString())
-            response.setIntHeader(REVISION_HEADER_NAME, revision.value)
-        }
-    }
 }
