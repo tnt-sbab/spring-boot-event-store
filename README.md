@@ -1,5 +1,9 @@
 # Spring Boot Event Store
 
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE.txt)
+![Java 21](https://img.shields.io/badge/Java-21-orange.svg)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4-brightgreen.svg)
+
 Use Event Sourcing in normal Spring Boot applications without learning a heavy framework abstraction.
 
 This project focuses on a simple programming model:
@@ -15,16 +19,18 @@ The result is a practical path to Event Sourcing and CQRS that keeps complexity 
 
 Many teams like Event Sourcing in theory, but avoid it because of framework complexity and migration risk.
 
-`spring-boot-event-store` is designed to remove that barrier by handling difficult parts out of the box:
+`spring-boot-event-store` is designed to remove that barrier by handling the difficult parts out of the box:
 
-- Event versioning
-- Automatic upcasting
-- Projections and projection rebuilding
-- Eventual consistency support via `revision`
-- Idempotency and optimistic concurrency behavior
-- Optional snapshots of aggregate state in a local or distributed Spring cache, selected per aggregate with `@Snapshottable`
-- Schema evolution with Avro + Schema Registry
-- Operational visibility through event history APIs and JSON event reads
+| Capability | What you get |
+| --- | --- |
+| Command handling | [`CommandService`](#your-pojo-logic-the-frameworks-magic-commandservice-connects-them) rebuilds the state, runs your handler and saves the resulting event(s) atomically |
+| Optimistic concurrency | Writes are unique on aggregate id + `revision`. On a conflict only the new events are read and your handler runs again on the fresh state |
+| [Eventual consistency](#eventual-consistency-with-revision) | Every command response and every published event carries a `revision`, so a client can wait until the read model has caught up. Consumers can also use it to detect duplicates and out-of-order delivery |
+| Event versioning and [automatic upcasting](#automatic-upcasting-key-differentiator) | Avro + Schema Registry with `BACKWARD_TRANSITIVE`: old events are read as the current schema version, without hand-written migrations |
+| Projections and rebuilding | Persisted events are published as Spring events and to Kafka, and the events stay the source of truth, so read models can be rebuilt |
+| [Snapshots](#snapshots-optional) (optional) | Faster restore of long-lived aggregates from a local or distributed Spring cache, selected per aggregate with `@Snapshottable` |
+| [Partitions](#partitions-optional) (optional) | An id sequence per partition, so writes to different aggregates do not queue on one row |
+| Operational visibility | Event history through `EventsService`, events as JSON, and Micrometer timers for reads, saves and commands |
 
 ## The core promise
 
@@ -52,30 +58,24 @@ time.
 If you are coming from heavier Event Sourcing stacks, the goal here is intentionally different: keep your domain model
 plain, and let the framework stay mostly invisible.
 
-## Why this is simpler
+## Why this is simpler and quick to adopt
 
 Many event-sourcing frameworks ask you to learn a lot of framework-specific concepts before you can write a single
-domain rule.
+domain rule. This project takes a lighter approach:
 
-This project takes a lighter approach:
-
-- Your domain model stays plain, testable, and easy to understand
-- You work with a small set of interfaces instead of a large framework vocabulary
-- Built-in event versioning and automatic upcasting reduce the need for custom migration code
-- The learning curve stays lower because the framework supports your model instead of reshaping it
-
-It also feels like a natural part of Spring Boot: you add a few well-defined pieces, and the framework stays in the
-background instead of becoming a new application model you must learn from scratch.
+- **Plain domain model**: it stays testable and easy to understand, because the framework supports your model instead
+  of reshaping it
+- **Minimal surface area**: `DomainState`, command handlers, Avro events and a few services (`CommandService`,
+  `DomainStateRepository`) instead of a large framework vocabulary
+- **A natural part of Spring Boot**: you add a few well-defined pieces, and the framework stays in the background
+  instead of becoming a new application model you must learn from scratch
+- **Fast first success**: run with the `mock` profile and start testing commands in minutes
+- **Production-oriented defaults**: Liquibase schema, transactional command flow, retries
+- **Built-in evolution story**: event versioning and automatic upcasting mean old events are transparently read as the
+  current schema version, without custom migration code
+- **Optional Kafka**: use it when you need it, skip it when you do not
 
 That makes it easier to get started, easier to test, and easier to keep the domain code focused on business behavior.
-
-## Why developers adopt this quickly
-
-- **Fast first success**: run with the `mock` profile and start testing commands in minutes
-- **Minimal surface area**: `DomainState` + command handlers + Avro events
-- **Production-oriented defaults**: Liquibase schema, transactional command flow, retries
-- **Built-in evolution story**: old events are transparently read as current schema versions
-- **Optional Kafka**: use it when you need it, skip it when you do not
 
 ## 5-minute quick start
 
@@ -84,6 +84,7 @@ That makes it easier to get started, easier to test, and easier to keep the doma
 - Java 21
 - Maven 3.8+
 
+The framework is built for Spring Boot 4.
 ### 1) Build from repo root
 
 ```bash
@@ -113,13 +114,24 @@ Try this flow:
 1. `POST /accounts`
 2. `PUT /accounts/{accountId}/deposit` with `{"amount": 100}`
 3. `PUT /accounts/{accountId}/withdraw` with `{"amount": 40}`
-4. `GET /events` to inspect persisted events in JSON format
+4. `GET /events/{accountId}` to inspect the persisted events of the account in JSON format
+
+The responses to the deposit and withdraw commands carry the headers `aggregate-id` and `revision`. See
+[Eventual consistency with `revision`](#eventual-consistency-with-revision) for what they are used for.
 
 Optional H2 console:
 
 - `http://localhost:8085/account-command-service/h2-console`
 - Username: `sa`
 - Password: `password`
+
+## The model in one picture
+
+The state of an aggregate is never stored as such. It is rebuilt by replaying its events: the first event creates the
+initial state through the `RootStateProjector`, and every later event moves the state forward through
+`DomainState.onEvent`. A command handler decides against that current state and answers with a new event.
+
+![Events build the current state, and a command handler turns a command into a new event](doc/full-model.svg)
 
 ## What it looks like in code
 
@@ -137,6 +149,12 @@ data class Account(val balance: Int = 0) : DomainState {
     }
 }
 ```
+
+The secondary constructor is how an aggregate comes into existence: the first event of an aggregate
+(`AccountOpenedEvent`) creates the initial state, and every later event goes through `onEvent`. You do not register
+these constructors. On startup the framework scans the packages of your `@SpringBootApplication` class for `DomainState`
+classes and picks every constructor that takes a single event. To control this yourself, define your own
+`RootStateProjector` bean and the scanning is skipped.
 
 > **Keep the state small.** A `DomainState` class only holds what the command handlers need to make business decisions,
 > such as the balance used to reject a withdrawal. Data that is only displayed, such as an account name, belongs in
@@ -156,6 +174,40 @@ class DepositMoneyCommandHandler(private val account: Account?) {
   }
 }
 ```
+
+<details>
+<summary>The same in Java</summary>
+
+Domain code does not have to be Kotlin. `Event` is a Kotlin type alias for Avro's `SpecificRecord`, and the Avro
+generated event classes are plain Java:
+
+```java
+public record Account(int balance) implements DomainState {
+  public Account(AccountOpenedEvent event) {
+    this(0);
+  }
+
+  @Override
+  public Account onEvent(SpecificRecord event) {
+    if (event instanceof MoneyDepositedEvent deposited) {
+      return new Account(balance + deposited.getAmount());
+    } else if (event instanceof MoneyWithdrawnEvent withdrawn) {
+      return new Account(balance - withdrawn.getAmount());
+    }
+    throw new IllegalArgumentException("Unsupported event type");
+  }
+}
+```
+
+```java
+commandService.apply(accountId, account -> {
+  if (account == null) throw new IllegalStateException("Account not found");
+  if (amount <= 0) throw new IllegalArgumentException("Amount to deposit cannot be zero or negative");
+  return new MoneyDepositedEvent(Instant.now(), accountId, amount);
+});
+```
+
+</details>
 
 ## Your POJO logic, the framework's magic: `CommandService` connects them
 
@@ -186,16 +238,66 @@ dependencies, no database calls and no event handling plumbing. Everything aroun
 
 The result: your business logic stays ignorant of all this complexity, while still getting industrial-strength event sourcing for free.
 
-## What the framework handles for you
+`CommandService` has three entry points for different situations:
 
-For each command:
+| Method | Use it when |
+| --- | --- |
+| `apply(aggregateId) { state -> event }` | A command produces one event |
+| `applyList(aggregateId) { state -> events }` | A command produces several events. They are saved together, with consecutive revisions, in one transaction |
+| `applyListWithoutState(aggregateId) { events }` | The decision does not depend on the current state. No state is rebuilt and only the current revision is read |
 
-1. Load current aggregate state by replaying events
-2. Execute command handler against current state
-3. Persist emitted event(s) atomically
-4. Publish persisted event payload and `EventEntity` through Spring events
+## Reading the current state outside a command
 
-This gives predictable command flow while keeping domain logic in your own code.
+`DomainStateRepository` returns the current state of an aggregate without writing anything, for code that needs the
+state but does not produce events. It uses the same projection (and snapshots) as `CommandService`:
+
+```kotlin
+val account = domainStateRepository.getById(accountId) as Account       // fails if the aggregate does not exist
+val maybeAccount = domainStateRepository.findById(accountId) as Account? // null if the aggregate does not exist
+```
+
+Data for display belongs in a projection on the query side, not in the `DomainState`.
+
+## Eventual consistency with `revision`
+
+Every event has a `revision`: 1 for the first event of an aggregate, then 2, 3 and so on. Together with the aggregate id
+it is the optimistic concurrency token, and it is also what makes an asynchronously updated read side easy to reason about:
+
+1. **The command response says what was written.** When a command is saved inside a web request, the framework adds the
+   headers `aggregate-id` and `revision` (the revision of the last event saved) to the HTTP response. No controller code
+   is needed.
+2. **Every published event carries the same revision.** The Kafka record has the aggregate id as key and a `revision`
+   header, whether the event is published directly by the framework or by Kafka Connect.
+3. **The read side records how far it has come.** The demo query service stores the last processed revision per account
+   and exposes it as `GET /accounts/{accountId}/revision/{revision}`: `204` until the read model has reached that
+   revision, `200` after that.
+4. **Clients wait only when they need to.** The demo gateway `account-bff` turns the two headers into a `poll-url`
+   response header, and `account-ui` polls it before refetching, so the screen shows the result of the command.
+
+```mermaid
+sequenceDiagram
+    participant UI as account-ui
+    participant BFF as account-bff
+    participant Cmd as account-command-service
+    participant Kafka
+    participant Query as account-query-service
+    UI->>BFF: PUT deposit
+    BFF->>Cmd: PUT deposit
+    Cmd-->>BFF: 204 with aggregate-id and revision headers
+    BFF-->>UI: 204 with poll-url header
+    Cmd-)Kafka: event with key and revision header
+    Kafka-)Query: event
+    Query->>Query: update read model and revision
+    loop until 200
+        UI->>BFF: GET poll-url
+        BFF->>Query: GET revision status
+        Query-->>BFF: 204 not yet, 200 caught up
+        BFF-->>UI: same status
+    end
+    UI->>BFF: GraphQL query
+```
+
+The same revision lets any consumer ignore duplicates and detect out-of-order delivery.
 
 ## Snapshots (optional)
 
@@ -301,12 +403,14 @@ having the extra capabilities needed for serialization, deserialization, and on-
 </dependency>
 ```
 
+The library is auto-configured, so nothing else needs to be registered. It requires Java 21 and Spring Boot 4.
+
 ### 2) Include Liquibase changelog
 
 ```yaml
 databaseChangeLog:
   - include:
-      file: classpath:/se/sbab/credit/eventsourcing/db/liquibase/eventsourcing-changelog.yaml
+      file: classpath:/se/sbab/eventsourcing/db/liquibase/eventsourcing-changelog.yaml
 ```
 
 ### 3) Add Schema Registry settings
@@ -328,6 +432,18 @@ Recommended for domain events:
 - Subject naming strategy: `TopicRecordNameStrategy`
 - Compatibility mode: `BACKWARD_TRANSITIVE`
 
+### 4) Decide how events reach Kafka
+
+Persisted events are always published as Spring events (the event payload and the `EventEntity`). To get them onto the
+Kafka topic `event-store.payload-topic` there are two options:
+
+- **Kafka Connect (the production route)**: leave `publish-events` unset. A JDBC source connector reads the `EVENTS`
+  table and produces to the topic, see [`account-events-oracle-connector.json`](account-command-service/account-events-oracle-connector.json).
+  The connector uses the aggregate id as record key and sets the `revision` header.
+- **Direct publishing (convenient for local development)**: set `publish-events: true`. The framework sends each event
+  to the topic with the same key and header, after the transaction has committed. That is not atomic with the database
+  write, which is why the demo only enables it in its `dev` profile. It needs Kafka and Schema Registry to be running.
+
 ## Where BPMN fits
 
 This framework pairs well with BPMN orchestration engines (for example CIB seven or Camunda-based setups) when your
@@ -344,12 +460,40 @@ This separation keeps each concern clear while still enabling end-to-end process
 
 ## Demo modules in this repository
 
-- [`spring-boot-event-store`](spring-boot-event-store): reusable library artifact
-- [`account-command-service`](account-command-service): write side (REST + event store)
-- [`account-query-service`](account-query-service): read side projection (GraphQL)
-- [`account-event-stream-processor`](account-event-stream-processor): optional Kafka Streams processor
-- [`account-bff`](account-bff): eventual consistency gateway using `revision`
-- [`account-ui`](account-ui): React web UI (TanStack Query + GraphQL + Axios) that talks to `account-bff`
+| Module | Role | Port |
+| --- | --- | --- |
+| [`spring-boot-event-store`](spring-boot-event-store) | Reusable library artifact | |
+| [`account-command-service`](account-command-service) | Write side (REST + event store) | 8085 |
+| [`account-query-service`](account-query-service) | Read side projection (GraphQL) | 9090 |
+| [`account-event-stream-processor`](account-event-stream-processor) | Optional Kafka Streams processor | random |
+| [`account-bff`](account-bff) | Gateway for eventual consistency using `revision` | 8888 |
+| [`account-ui`](account-ui) | React web UI (TanStack Query + GraphQL + Axios) that talks to `account-bff` | 3000 |
+
+### Run the whole demo
+
+The quick start above runs only the command side. The read side, the gateway and the UI also need Kafka and Schema
+Registry, see [Local Kafka](#local-kafka-optional). With Kafka on `localhost:9092` and Schema Registry on
+`localhost:8081`, build the repository with `mvn clean install` and start each service in its own terminal:
+
+```bash
+# Default profile "dev": publishes events directly to Kafka
+java -jar account-command-service/target/account-command-service-1.0-SNAPSHOT.jar
+
+java -jar account-query-service/target/account-query-service-1.0-SNAPSHOT.jar
+java -jar account-bff/target/account-bff-1.0-SNAPSHOT.jar
+
+cd account-ui && npm install && npm run dev
+```
+
+Then open the UI on `http://localhost:3000` (the UI needs Node 20+). The `account-event-stream-processor` is optional and
+not needed for the demo. Handy developer URLs:
+
+- Swagger UI of the command side: `http://localhost:8085/account-command-service/swagger-ui.html`
+- GraphiQL of the query side: `http://localhost:9090/account-query-service/graphiql`
+- GraphQL schema explorer (Voyager): `http://localhost:9090/account-query-service/voyager`
+- H2 consoles: `/h2-console` under the context path of the command service and the query service
+
+See [`account-ui/README.md`](account-ui/README.md) for how the UI waits for the read model after a command.
 
 ## When to use this framework
 
@@ -376,9 +520,10 @@ To inspect topics visually, you can use Kafbat UI:
 
 - Event Sourcing fundamentals: [`event-sourcing-101.md`](event-sourcing-101.md)
 - JSON logical types and formatting: [`json-logical-types.md`](json-logical-types.md)
+- The demo web UI: [`account-ui/README.md`](account-ui/README.md)
 - Oracle Kafka Connect example: [`account-events-oracle-connector.json`](account-command-service/account-events-oracle-connector.json)
 - License: [Apache 2.0](LICENSE.txt)
 
 ---
 
-Tested with Kotlin and Java.
+The framework and the demo modules are written in Kotlin. Domain code can be written in Kotlin or Java.
