@@ -68,6 +68,35 @@ interface DomainState {
 
 Your aggregate state class implements this and defines deterministic transitions for each event type.
 
+`onEvent` may return an instance of a *different* `DomainState` implementation than the class it is called on. This is the
+[State pattern](https://en.wikipedia.org/wiki/State_pattern): instead of one class with conditional logic on a status
+field (`if (status == CLOSED) ...`), each lifecycle stage is its own small class, and an event moves the aggregate from
+one class to the next:
+
+```kotlin
+sealed interface AccountState : DomainState
+
+data class OpenAccount(val balance: Int) : AccountState {
+    constructor(event: AccountOpenedEvent) : this(0)
+
+    override fun onEvent(event: Event): DomainState =
+        when (event) {
+            is MoneyDepositedEvent -> copy(balance = balance + event.amount)
+            is MoneyWithdrawnEvent -> copy(balance = balance - event.amount)
+            is AccountClosedEvent -> ClosedAccount
+            else -> throw IllegalArgumentException("Unsupported event type")
+        }
+}
+
+data object ClosedAccount : AccountState {
+    override fun onEvent(event: Event): DomainState = throw IllegalStateException("A closed account cannot change")
+}
+```
+
+Each class only handles the events that are valid in its stage, and a command handler can tell the stages apart by type
+(`is OpenAccount`) instead of by inspecting fields. The classes share the `AccountState` sealed interface, which is what
+you use as the type parameter of `CommandService`, since the state passed to your update function can be any of them.
+
 ### `RootStateProjector`
 
 ```kotlin
