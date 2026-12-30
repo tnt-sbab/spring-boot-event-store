@@ -510,12 +510,24 @@ Recommended for domain events:
 
 ### 4) Decide how events reach Kafka
 
-Persisted events are always published as Spring events (the event payload and the `EventEntity`). To get them onto the
-Kafka topic `event-store.payload-topic` there are two options:
+Persisted events are always published as Spring events (the event payload and the `EventEntity`). Publishing to Kafka is
+optional: if you only need the events inside your own service, for example to update projections with Spring event
+listeners, leave `publish-events` unset and do not set up a connector. No Kafka broker is then needed, but Schema Registry
+is still used for the Avro serialization of the events. To get the events onto the Kafka topic
+`event-store.payload-topic` there are two options:
 
-- **Kafka Connect (the production route)**: leave `publish-events` unset. A JDBC source connector reads the `EVENTS`
-  table and produces to the topic, see [`account-events-oracle-connector.json`](account-command-service/account-events-oracle-connector.json).
-  The connector uses the aggregate id as record key and sets the `revision` header.
+- **Kafka Connect (the production route)**: leave `publish-events` unset. A Kafka Connect source connector reads the new
+  rows of the `EVENTS` table and produces them to the topic. Since the table is the source, every committed event is
+  delivered, also if Kafka is temporarily unavailable. Choose the kind of source connector that suits you:
+  - **CDC (for example Debezium)**: reads the database transaction log, so events reach Kafka with a short latency and
+    the table is not polled. It requires more setup of the database, since the connector needs access to its log.
+  - **Polling JDBC**: queries the table for rows with an `ID` higher than the last one it has seen. It is simpler to set
+    up and works with any JDBC database, but the latency is at least the poll interval. The example
+    [`account-events-oracle-connector.json`](account-command-service/account-events-oracle-connector.json) is this variant,
+    using the Confluent JDBC source connector.
+
+  Either way, the connector must use the aggregate id as record key, set the `revision` header and send the `PAYLOAD`
+  column unchanged as the record value.
 - **Direct publishing (convenient for local development)**: set `publish-events: true`. The framework sends each event
   to the topic with the same key and header, after the transaction has committed. That is not atomic with the database
   write, which is why the demo only enables it in its `dev` profile. It needs Kafka and Schema Registry to be running.
