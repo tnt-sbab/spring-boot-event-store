@@ -68,6 +68,37 @@ interface DomainState {
 
 Your aggregate state class implements this and defines deterministic transitions for each event type.
 
+### `RootStateProjector`
+
+```kotlin
+interface RootStateProjector {
+    fun onEvent(event: Event): DomainState
+}
+```
+
+Creates the initial `DomainState` from the first event of an aggregate. Every later event is applied with
+`DomainState.onEvent`.
+
+The default, `ReflectiveRootStateProjector`, works out of the box. It scans your application for `DomainState` classes
+and uses every constructor that takes a single event as its argument, such as `constructor(event: AccountOpenedEvent)`
+in the example below. This requires that each such event type is used by one constructor only, so the event type
+identifies which `DomainState` class to create.
+
+For more advanced cases, define your own `RootStateProjector` bean, which replaces the default. It can for instance
+inspect the data in the event and return different `DomainState` implementations depending on it. The example below is
+hypothetical, since the demo's `AccountOpenedEvent` has no `business` field:
+
+```kotlin
+@Service
+class AccountRootStateProjector : RootStateProjector {
+    override fun onEvent(event: Event): DomainState =
+        when (event) {
+            is AccountOpenedEvent -> if (event.business) BusinessAccount(event) else PrivateAccount(event)
+            else -> throw IllegalArgumentException("Unsupported first event: ${event::class.java}")
+        }
+}
+```
+
 ### `Event`
 
 ```kotlin
