@@ -563,6 +563,8 @@ To inspect topics visually, you can use Kafbat UI:
 
 ## Learn more
 
+- Conference talk: [Building a scalable event-driven architecture from a simple Event Store](https://www.youtube.com/watch?v=xSG8u3UM9-I&list=PLUQORQEatnJezysGP4J-EZm34u-OyILC2&index=10)
+  (Peter Knuts, Jfokus). A recording of the presentation on the ideas behind this project.
 - Event Sourcing fundamentals: [`event-sourcing-101.md`](event-sourcing-101.md)
 - JSON logical types and formatting: [`json-logical-types.md`](json-logical-types.md)
 - The demo web UI: [`account-ui/README.md`](account-ui/README.md)
