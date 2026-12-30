@@ -250,6 +250,37 @@ commandService.apply(accountId, account -> {
 
 </details>
 
+## One command, start to finish
+
+The picture follows a single command through the command side, from the request to the new event in the event store. The
+numbers match the phases in the picture.
+
+<p align="center">
+  <img src="doc/event-sourcing-command-cycle.svg" width="100%" alt="A command goes to the command handler. The stored events are read from the event store, decoded by Avro and replayed into the current DomainState, which the handler uses to produce new events. Avro serializes the events and they are appended to the event store">
+</p>
+
+1. **Command.** A command is a plain object that states what is requested, such as `DepositMoneyCommand`. It is handed to
+   your command handler, which makes the business decision. The handler cannot decide anything yet, since it needs to
+   know the current state of the aggregate first.
+2. **Rebuild the state.** The framework reads the events of the aggregate from the event store and replays them:
+   - **Read:** the stored events come back as serialized Avro payloads, in `revision` order. With
+     [snapshots](#snapshots-optional) only the events after the snapshot are read.
+   - **Avro:** each payload is decoded into a typed `Event`. Events written with an older schema are read as the current
+     schema version ([automatic upcasting](#automatic-upcasting-key-differentiator)).
+   - **Replay:** the first event creates the initial state through the `RootStateProjector`, and every later event goes
+     through `DomainState.onEvent`. The result is the current `DomainState`, or `null` if the aggregate has no events
+     yet, which is the case for the first command of a new aggregate, such as opening an account.
+3. **Append the events.** The handler validates the command against the current state and returns one or more new events,
+   or throws to reject the command, in which case nothing is written. Avro serializes the events and they are appended to
+   the event store with the next revision numbers. Once committed, they are published as Spring events and reach Kafka
+   (see [how events reach Kafka](#4-decide-how-events-reach-kafka)).
+
+Only the events are ever written. The state is never stored, so the next command rebuilds it from the events again, which
+is why the picture says that events are the source of truth. If another command appended an event to the same aggregate
+in the meantime, step 3 is rejected by the unique constraint on aggregate id and `revision`. The framework then reads only
+the new events, applies them to the state it already has and runs the handler again, so your handler never works on stale
+state. The next section shows how little of this you have to write.
+
 ## Your POJO logic, the framework's magic: `CommandService` connects them
 
 The `CommandService` is the bridge between your plain domain code and the event store. You give it an aggregate id and a

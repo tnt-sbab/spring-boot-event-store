@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="780" viewBox="0 0 1440 780" role="img" aria-labelledby="title description">
+  <title id="title">Event sourcing – one command execution cycle</title>
+  <desc id="description">A command invokes its command handler. The event store supplies a list of serialized events, decoded by Avro and replayed to reconstruct the current domain state. The handler uses the command and current state to produce events, which Avro serializes and appends to the event store.</desc>
+
+  <defs>
+    <marker id="arrow-blue" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#2879c7"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#c94b54"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#278554"/>
+    </marker>
+    <style>
+      text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #172c41; }
+      .title { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+      .subtitle { font-size: 17px; fill: #60738a; }
+      .node-label { font-size: 23px; font-weight: 600; }
+      .sub-label { font-size: 15px; fill: #557089; }
+      .phase-label { font-size: 15px; font-weight: 700; letter-spacing: 0.9px; }
+      .number { font-size: 17px; font-weight: 700; fill: #ffffff; }
+      .arrow-label { font-size: 17px; font-weight: 600; }
+      .blue-node { fill: #eef6ff; stroke: #8db9e4; stroke-width: 1.8; }
+      .red-node { fill: #fff1f2; stroke: #e6a1a7; stroke-width: 1.8; }
+      .green-node { fill: #edf9f1; stroke: #9acfb0; stroke-width: 1.8; }
+      .blue-arrow { fill: none; stroke: #2879c7; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#arrow-blue); }
+      .red-arrow { fill: none; stroke: #c94b54; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#arrow-red); }
+      .green-arrow { fill: none; stroke: #278554; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; marker-end: url(#arrow-green); }
+    </style>
+  </defs>
+
+  <!-- Canvas: generous margins and a neutral background for README and slide use. -->
+  <rect x="1" y="1" width="1438" height="778" rx="25" fill="#f8fafc" stroke="#dce5ed" stroke-width="2"/>
+  <text x="64" y="60" class="title">One command execution cycle</text>
+  <text x="64" y="89" class="subtitle">Event sourcing · command side</text>
+  <path d="M64 116 H1376" stroke="#dce5ed" stroke-width="1.5"/>
+
+  <!-- Phase 2 · load and reconstruct the current state -->
+  <g id="phase-rebuild">
+    <circle cx="181" cy="152" r="15" fill="#c94b54"/>
+    <text x="181" y="152" text-anchor="middle" dominant-baseline="central" class="number">2</text>
+    <text x="207" y="157" class="phase-label" fill="#a83c46" style="fill:#a83c46">REBUILD STATE</text>
+
+    <g id="read-blobs">
+      <rect x="160" y="185" width="208" height="90" rx="12" class="blue-node"/>
+      <text x="264" y="223" text-anchor="middle" class="node-label">List&lt;BLOB&gt;</text>
+      <text x="264" y="247" text-anchor="middle" class="sub-label">Stored events</text>
+    </g>
+
+    <path d="M379 230 H461" class="blue-arrow"/>
+    <text x="420" y="216" text-anchor="middle" class="arrow-label" style="fill:#2879c7">Avro</text>
+
+    <g id="decoded-events">
+      <rect x="471" y="185" width="224" height="90" rx="12" class="blue-node"/>
+      <text x="583" y="223" text-anchor="middle" class="node-label">List&lt;Event&gt;</text>
+      <text x="583" y="247" text-anchor="middle" class="sub-label">Deserialized events</text>
+    </g>
+
+    <path d="M706 230 H792" class="blue-arrow"/>
+    <text x="749" y="216" text-anchor="middle" class="arrow-label" style="fill:#2879c7">Replay</text>
+
+    <g id="domain-state">
+      <rect x="803" y="185" width="244" height="90" rx="12" class="red-node"/>
+      <text x="925" y="223" text-anchor="middle" class="node-label">DomainState?</text>
+      <text x="925" y="247" text-anchor="middle" class="sub-label" style="fill:#9d5a60">Reconstructed state</text>
+    </g>
+  </g>
+
+  <!-- Event store shared by both read and append operations. -->
+  <g id="event-store">
+    <path d="M187 359 C187 341 221 326 264 326 C307 326 341 341 341 359 V454
+             C341 472 307 487 264 487 C221 487 187 472 187 454 Z"
+          fill="#deedfc" stroke="#2879c7" stroke-width="2.1" stroke-linejoin="round"/>
+    <ellipse cx="264" cy="359" rx="77" ry="33" fill="#c3dff7" stroke="#2879c7" stroke-width="2.1"/>
+    <text x="264" y="420" text-anchor="middle" class="node-label" style="fill:#1e5c95">Event</text>
+    <text x="264" y="447" text-anchor="middle" class="node-label" style="fill:#1e5c95">Store</text>
+  </g>
+
+  <path d="M264 320 V285" class="blue-arrow"/>
+  <text x="239" y="308" text-anchor="end" class="arrow-label" style="fill:#2879c7">Read</text>
+
+  <path d="M925 286 V536" class="red-arrow"/>
+  <text x="951" y="408" class="arrow-label" style="fill:#a83c46">Current state</text>
+
+  <!-- The event history is the system of record. -->
+  <g id="cycle-note">
+    <rect x="462" y="379" width="302" height="52" rx="26" fill="#ffffff" stroke="#dde6ef" stroke-width="1.4"/>
+    <text x="613" y="410" text-anchor="middle" font-size="16" font-weight="600" style="fill:#60738a">Events are the source of truth</text>
+  </g>
+
+  <!-- Phase 1 · the incoming command and the handler. -->
+  <g id="phase-command">
+    <circle cx="1151" cy="514" r="15" fill="#278554"/>
+    <text x="1151" y="514" text-anchor="middle" dominant-baseline="central" class="number">1</text>
+    <text x="1177" y="519" class="phase-label" style="fill:#267047">COMMAND</text>
+
+    <g id="command">
+      <rect x="1130" y="547" width="228" height="90" rx="12" class="green-node"/>
+      <text x="1244" y="585" text-anchor="middle" class="node-label">Command</text>
+      <text x="1244" y="609" text-anchor="middle" class="sub-label" style="fill:#467d5b">Requested action</text>
+    </g>
+
+    <path d="M1119 592 H1057" class="green-arrow"/>
+
+    <g id="command-handler">
+      <rect x="803" y="547" width="244" height="90" rx="12" class="green-node"/>
+      <text x="925" y="585" text-anchor="middle" class="node-label">CommandHandler</text>
+      <text x="925" y="609" text-anchor="middle" class="sub-label" style="fill:#467d5b">Business decision</text>
+    </g>
+  </g>
+
+  <!-- Phase 3 · serialize and append the new events. -->
+  <g id="phase-append">
+    <path d="M792 592 H705" class="blue-arrow"/>
+
+    <g id="new-events">
+      <rect x="471" y="547" width="224" height="90" rx="12" class="blue-node"/>
+      <text x="583" y="584" text-anchor="middle" class="node-label" style="font-size:19.5px">Event / List&lt;Event&gt;</text>
+      <text x="583" y="609" text-anchor="middle" class="sub-label">New domain events</text>
+    </g>
+
+    <path d="M461 592 H378" class="blue-arrow"/>
+    <text x="419" y="578" text-anchor="middle" class="arrow-label" style="fill:#2879c7">Avro</text>
+
+    <g id="write-blobs">
+      <rect x="160" y="547" width="208" height="90" rx="12" class="blue-node"/>
+      <text x="264" y="585" text-anchor="middle" class="node-label">List&lt;BLOB&gt;</text>
+      <text x="264" y="609" text-anchor="middle" class="sub-label">Serialized events</text>
+    </g>
+
+    <path d="M264 536 V497" class="blue-arrow"/>
+    <text x="239" y="520" text-anchor="end" class="arrow-label" style="fill:#2879c7">Append</text>
+
+    <circle cx="181" cy="678" r="15" fill="#2879c7"/>
+    <text x="181" y="678" text-anchor="middle" dominant-baseline="central" class="number">3</text>
+    <text x="207" y="683" class="phase-label" style="fill:#1e69ad">APPEND EVENTS</text>
+  </g>
+
+  <path d="M64 722 H1376" stroke="#dce5ed" stroke-width="1.5"/>
+  <text x="64" y="751" font-size="15" style="fill:#60738a">Spring Boot Event Store</text>
+</svg>
