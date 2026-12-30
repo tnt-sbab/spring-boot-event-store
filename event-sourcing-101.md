@@ -20,10 +20,22 @@ In practice, that means:
 And the framework handles:
 
 - Event persistence and state replay
-- Optimistic concurrency retry on revision conflicts
+- Optimistic concurrency retry on revision conflict
 - Event publication after persistence
 - Read-time schema evolution support (upcasting)
 - Consistent response headers (`aggregate-id`, `revision`) in servlet apps
+
+Performance and scalability are handled by the framework as well, and are opt-in through configuration:
+
+- Snapshots (`@Snapshottable`) restore long-lived aggregates from a cached snapshot plus the newer events, instead of
+  replaying the whole history. The cache can be local or shared (for example Redis), and a cache outage only costs
+  performance, never availability
+- Partitions (`event-store.partitions`) give each group of aggregates an id sequence of its own, so writes to different
+  aggregates do not queue on one row
+
+None of this adds to the programming model. Your aggregates and command handlers stay plain code, with or without
+snapshots and partitions (the only code change is the `@Snapshottable` annotation on the state class), and the same code
+runs unchanged when you scale out to more instances.
 
 ---
 
