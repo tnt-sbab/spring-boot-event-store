@@ -68,7 +68,8 @@ interface DomainState {
 
 Your aggregate state class implements this and defines deterministic transitions for each event type.
 
-`onEvent` may return an instance of a *different* `DomainState` implementation than the class it is called on. This is the
+`onEvent` usually returns an updated copy of the same class, as in the [example aggregate](#example-aggregate-from-demo) below. It is not required to,
+though: it may also return an instance of a *different* `DomainState` implementation. This is the
 [State pattern](https://en.wikipedia.org/wiki/State_pattern): instead of one class with conditional logic on a status
 field (`if (status == CLOSED) ...`), each lifecycle stage is its own small class, and an event moves the aggregate from
 one class to the next:
