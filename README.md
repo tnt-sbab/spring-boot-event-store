@@ -340,8 +340,9 @@ it is the optimistic concurrency token, and it is also what makes an asynchronou
    is needed, and it works in both Spring MVC (Servlet) and Spring WebFlux applications. In a WebFlux application the
    framework registers a `WebFilter` and enables Reactor's automatic context propagation for this, so the command can
    be applied in a plain blocking call or from a `Mono` on another scheduler.
-2. **Every published event carries the same revision.** The Kafka record has the aggregate id as key and a `revision`
-   header, whether the event is published directly by the framework or by Kafka Connect.
+2. **Every published event carries its own revision.** The Kafka record has the aggregate id as key and a `revision`
+   header with that event's revision (1, 2, 3, ... per aggregate), whether the event is published directly by the
+   framework or by Kafka Connect.
 3. **The read side records how far it has come.** The demo query service stores the last processed revision per account
    and exposes it as `GET /accounts/{accountId}/revision/{revision}`: `204` until the read model has reached that
    revision, `200` after that.
